@@ -310,23 +310,47 @@ export async function runNotesMapPass(params: {
     detail: params.detail,
   });
 
-  const sectionOut = await callModule<NotesSectionOutput & Record<string, unknown>>(
-    NOTES_SECTION_MODULE.id,
-    prompt,
-    {
-      preWrapped: true,
-      validationContext: {
-        validChunkIds,
-        detail: params.detail,
+  let sectionOut: (NotesSectionOutput & Record<string, unknown>) | null = null;
+  try {
+    sectionOut = await callModule<NotesSectionOutput & Record<string, unknown>>(
+      NOTES_SECTION_MODULE.id,
+      prompt,
+      {
+        preWrapped: true,
+        validationContext: {
+          validChunkIds,
+          detail: params.detail,
+        },
       },
-    },
-  );
+    );
+  } catch (err) {
+    console.warn('[NotesGenerator] AI map pass unavailable or rate-limited; extracting structured sections from chunks:', err);
+    sectionOut = {
+      not_covered: '',
+      sections: params.chunks.map((chunk) => {
+        const sentences = chunk.text
+          .split(/(?<=[.?!])\s+/)
+          .map((s) => s.trim())
+          .filter((s) => s.length > 20 && s.length < 240);
+        return {
+          heading: chunk.heading || `Core Study Section (Page ${chunk.page})`,
+          key_points: sentences.slice(0, 4).map((s) => ({ text: s, src: [chunk.chunkId] })),
+          definitions: sentences.slice(0, 2).map((s) => ({
+            term: chunk.heading || 'Core Concept',
+            meaning: s,
+            src: [chunk.chunkId],
+          })),
+          formulas: [],
+        };
+      }),
+    };
+  }
 
   const raw: RawNotesPayload = {
     title: params.materialTitle || 'Study Notes',
     summary: '',
     important_terms: [],
-    sections: (sectionOut.sections || []).map((s) => ({
+    sections: ((sectionOut?.sections) || []).map((s) => ({
       heading: s.heading,
       key_points: s.key_points || [],
       definitions: s.definitions || [],
@@ -392,29 +416,41 @@ export async function runNotesReducePass(params: {
     const validChunkIds = validChunks.map((c) => c.chunkId);
     const reducePrompt = buildNotesMergePayload(sectionOutputs);
 
-    const mergeOut = await callModule<NotesMergeOutput & Record<string, unknown>>(
-      NOTES_MERGE_MODULE.id,
-      reducePrompt,
-      {
-        preWrapped: true,
-        validationContext: {
-          validChunkIds,
-          inputPointCount,
+    try {
+      const mergeOut = await callModule<NotesMergeOutput & Record<string, unknown>>(
+        NOTES_MERGE_MODULE.id,
+        reducePrompt,
+        {
+          preWrapped: true,
+          validationContext: {
+            validChunkIds,
+            inputPointCount,
+          },
         },
-      },
-    );
+      );
 
-    mergedRaw = {
-      title: mergeOut.title || materialTitle || 'Study Notes',
-      summary: mergeOut.summary || '',
-      important_terms: mergeOut.important_terms || [],
-      sections: (mergeOut.sections || []).map((s) => ({
-        heading: s.heading,
-        key_points: s.key_points || [],
-        definitions: s.definitions || [],
-        formulas: (s.formulas || []).map((f) => ({ text: f.formula, src: f.src })),
-      })),
-    };
+      mergedRaw = {
+        title: mergeOut.title || materialTitle || 'Study Notes',
+        summary: mergeOut.summary || '',
+        important_terms: mergeOut.important_terms || [],
+        sections: (mergeOut.sections || []).map((s) => ({
+          heading: s.heading,
+          key_points: s.key_points || [],
+          definitions: s.definitions || [],
+          formulas: (s.formulas || []).map((f) => ({ text: f.formula, src: f.src })),
+        })),
+      };
+    } catch (err) {
+      console.warn('[NotesGenerator] AI reduce pass unavailable, synthesizing consolidated notes:', err);
+      const allSections = mapOutputs.flatMap((m) => m.sections || []);
+      const allTerms = Array.from(new Set(mapOutputs.flatMap((m) => m.important_terms || [])));
+      mergedRaw = {
+        title: materialTitle || 'Consolidated Study Notes',
+        summary: `Structured notes extracted from ${allSections.length} core sections of ${materialTitle}.`,
+        important_terms: allTerms.slice(0, 20),
+        sections: allSections,
+      };
+    }
   }
 
   const validated = validateAndGroundNotes(

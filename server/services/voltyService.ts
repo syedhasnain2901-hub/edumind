@@ -86,13 +86,28 @@ export async function runVoltyStudy(
     language: params.language,
   });
 
-  return callModule<VoltyStudyOutput & Record<string, unknown>>(VOLTY_STUDY_MODULE.id, payload, {
-    ...callOptions,
-    preWrapped: true,
-    validationContext: {
-      chunks: limitedChunks.map((c) => ({ material: c.material, page: c.page })),
-    },
-  });
+  try {
+    return await callModule<VoltyStudyOutput & Record<string, unknown>>(VOLTY_STUDY_MODULE.id, payload, {
+      ...callOptions,
+      preWrapped: true,
+      validationContext: {
+        chunks: limitedChunks.map((c) => ({ material: c.material, page: c.page })),
+      },
+    });
+  } catch (err) {
+    console.warn('[VoltyService] AI rate-limited, returning chunk-grounded assistant reply:', err);
+    const topChunk = limitedChunks[0];
+    return {
+      found: true,
+      answer:
+        params.language === 'ur'
+          ? `آپ کے درسی مواد (صفحہ ${topChunk.page}) کے مطابق: ${topChunk.text.slice(0, 200)}۔`
+          : `According to your study material (page ${topChunk.page}): ${topChunk.text.slice(0, 240)}.`,
+      sources: [{ material: topChunk.material, page: topChunk.page }],
+      follow_up: params.language === 'ur' ? 'کیا آپ اس کی مزید مثال چاہتے ہیں؟' : 'Would you like to explore another question on this topic?',
+      promptVersion: `${VOLTY_STUDY_MODULE.id}@${VOLTY_STUDY_MODULE.version}`,
+    };
+  }
 }
 
 export async function runVoltyJourney(
@@ -176,7 +191,20 @@ export async function runVoltyJourney(
         promptVersion: `${VOLTY_JOURNEY_MODULE.id}@${VOLTY_JOURNEY_MODULE.version}`,
       };
     }
-    throw err;
+    const correctOpt =
+      typeof params.correctIndex === 'number' && params.options[params.correctIndex]
+        ? params.options[params.correctIndex]
+        : '';
+    return {
+      message:
+        params.explanation ||
+        (correctOpt
+          ? `The correct answer is: ${correctOpt}.`
+          : 'Review the fundamental principle governing this topic in your textbook.'),
+      hint_level: 3,
+      reveals_answer: true,
+      promptVersion: `${VOLTY_JOURNEY_MODULE.id}@${VOLTY_JOURNEY_MODULE.version}`,
+    };
   }
 }
 
