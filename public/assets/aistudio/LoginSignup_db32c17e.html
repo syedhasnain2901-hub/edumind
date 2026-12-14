@@ -1,0 +1,342 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMind AI — Login &amp; Sign up</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.png">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2A2259',
+        'on-primary': '#FFFFFF',
+        'secondary': '#AB97FF',
+        'on-secondary': '#2A2259',
+        'accent': '#B8EE45',
+        'on-accent': '#2A2259',
+        'surface': '#F6F5FC',
+        'on-surface': '#2A2259',
+        'surface-container': '#FFFFFF',
+        'on-surface-container': '#2A2259',
+        'surface-variant': '#E2E2E9',
+        'on-surface-variant': '#5D5E64',
+        'on-dark-muted': '#C8BFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'urdu': ['"Noto Nastaliq Urdu"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'urdu-lg': ['22px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '400' }],
+        'urdu-md': ['18px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'micro': '200ms',
+        'standard': '350ms',
+        'entrance': '500ms',
+        'gentle': '600ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'standard': '0ms',
+        'entrance': '0ms',
+        'gentle': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'ease-out',
+        'standard': 'ease-out',
+        'entrance': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'gentle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes floatSlowReverse {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(8px); }
+    }
+
+    @keyframes wordRise {
+      0% { opacity: 1; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-word-rise {
+      animation: wordRise 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .animate-float-a {
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+
+    .animate-float-b {
+      animation: floatSlowReverse 6s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-word-rise,
+      .animate-float-a,
+      .animate-float-b,
+      .animate-spin {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+
+  <main class="min-h-[1024px] w-full max-w-[1440px] mx-auto px-md sm:px-xl py-xl flex items-center justify-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-xl items-stretch">
+
+      <!-- LEFT (about 50%): Deep Indigo Rounded Card -->
+      <section class="lg:col-span-6 relative overflow-hidden bg-primary text-on-primary rounded-xl p-xl sm:p-2xl flex flex-col justify-between gap-2xl">
+        <div class="relative z-10 flex flex-col gap-xl">
+          <!-- Logo -->
+          <a href="LandingPage.html" class="inline-flex items-center gap-sm self-start">
+            <img src="assets/logo.png" alt="EduMind AI" class="w-10 h-10 rounded-sm object-cover">
+            <span class="font-headline text-title-lg text-on-primary">EduMind <span class="text-secondary">AI</span></span>
+          </a>
+
+          <!-- Headline -->
+          <h1 class="font-headline text-display-lg-mobile sm:text-display-lg text-on-primary text-balance leading-tight">
+            <span class="block">
+              <span class="inline-block animate-word-rise" style="animation-delay: 60ms;">YOUR</span>
+              <span class="inline-block animate-word-rise" style="animation-delay: 130ms;">STUDY</span>
+            </span>
+            <span class="block mt-xs">
+              <span class="inline-block animate-word-rise" style="animation-delay: 200ms;">SPACE,</span>
+              <span class="inline-block rounded-full bg-accent text-on-accent px-lg py-xs ml-xs">READY.</span>
+            </span>
+          </h1>
+
+          <!-- Three Feature Points -->
+          <ul class="flex flex-col gap-md text-body-lg text-on-primary">
+            <li class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-full bg-secondary text-on-secondary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span>
+              </span>
+              <span>PDF to clean notes</span>
+            </li>
+            <li class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-full bg-secondary text-on-secondary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+              </span>
+              <span>Quizzes from your own material</span>
+            </li>
+            <li class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-full bg-accent text-on-accent inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">translate</span>
+              </span>
+              <span>Easy Urdu explanations</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Two Overlapping Bubbles as Soft Decoration -->
+        <div class="relative z-10 flex items-center justify-end pt-md" aria-hidden="true">
+          <div class="flex items-center">
+            <div class="animate-float-a w-28 h-28 rounded-full rounded-br-sm bg-secondary/90 -mr-5"></div>
+            <div class="animate-float-b w-28 h-28 rounded-full rounded-bl-sm bg-accent/90 -ml-5 mt-md"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT (about 50%): White Rounded Card -->
+      <section class="lg:col-span-6 bg-surface-container text-on-surface-container border border-surface-variant rounded-xl p-xl sm:p-2xl shadow-sm flex flex-col justify-center">
+        <div class="w-full max-w-md mx-auto flex flex-col gap-lg">
+
+          <!-- Two Tabs: Login and Sign up -->
+          <div role="tablist" aria-label="Authentication mode" class="grid grid-cols-2 gap-xs p-xs rounded-full bg-surface border border-surface-variant">
+            <button id="tab-login" type="button" role="tab" aria-selected="true" onclick="switchTab(&#39;login&#39;)" class="rounded-full py-sm px-md font-label text-label-lg bg-primary text-on-primary transition-colors duration-micro ease-micro">
+              <span data-design-text-token="label-lg">Login</span>
+            </button>
+            <button id="tab-signup" type="button" role="tab" aria-selected="false" onclick="switchTab(&#39;signup&#39;)" class="rounded-full py-sm px-md font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-micro ease-micro">
+              <span data-design-text-token="label-lg">Sign up</span>
+            </button>
+          </div>
+
+          <!-- Continue with Google Pill Button -->
+          <button type="button" onclick="window.location.href=&#39;OnboardingStep1.html&#39;" class="w-full inline-flex items-center justify-center gap-sm rounded-full border border-surface-variant bg-surface-container text-on-surface px-lg py-sm font-label text-label-lg transition-transform duration-micro ease-micro hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="w-5 h-5 rounded-full bg-surface border border-surface-variant inline-flex items-center justify-center font-headline text-label-sm text-primary" aria-hidden="true">G</span>
+            <span data-design-text-token="label-lg">Continue with Google</span>
+          </button>
+
+          <!-- Divider "or" -->
+          <div class="flex items-center gap-md">
+            <span class="flex-1 h-px bg-surface-variant"></span>
+            <span class="text-body-sm text-on-surface-variant">or</span>
+            <span class="flex-1 h-px bg-surface-variant"></span>
+          </div>
+
+          <!-- Form -->
+          <form id="auth-form" class="flex flex-col gap-md" onsubmit="handleAuthSubmit(event)" novalidate>
+
+            <!-- Name Field (Sign up tab only) -->
+            <label id="name-field-wrapper" data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="hidden flex-col gap-xs">
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Name</span>
+              <input id="auth-name" type="text" placeholder="Enter your name" class="w-full rounded-full border border-surface-variant bg-surface-container px-lg py-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-secondary/40 focus:outline-none">
+            </label>
+
+            <!-- Email Field -->
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Email</span>
+              <input id="auth-email" type="email" placeholder="you@example.com" inputmode="email" class="w-full rounded-full border border-surface-variant bg-surface-container px-lg py-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-secondary/40 focus:outline-none">
+            </label>
+
+            <!-- Password Field -->
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Password</span>
+              <input id="auth-password" type="password" placeholder="Enter your password" aria-describedby="password-error" oninput="clearPasswordError()" class="w-full rounded-full border border-surface-variant bg-surface-container px-lg py-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-secondary/40 focus:outline-none">
+              <span id="password-error" role="alert" class="hidden text-body-sm text-error px-sm" data-design-text-token="body-sm">
+                Password must be at least 8 characters.
+              </span>
+            </label>
+
+            <!-- Forgot Password Link -->
+            <div id="forgot-password-row" class="flex justify-end">
+              <a href="#forgot-password" class="text-body-sm font-label text-on-surface hover:text-primary underline underline-offset-4">Forgot password?</a>
+            </div>
+
+            <!-- Indigo Pill Submit Button -->
+            <button id="auth-submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-sm rounded-full bg-primary text-on-primary px-lg py-md font-label text-label-lg transition-transform duration-micro ease-micro hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+              <span id="submit-spinner" class="hidden material-symbols-outlined text-title-lg animate-spin" aria-hidden="true">progress_activity</span>
+              <span id="submit-label" data-design-text-token="label-lg">Login</span>
+            </button>
+
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    var currentTab = 'login';
+
+    function switchTab(tab) {
+      currentTab = tab;
+      var tabLogin = document.getElementById('tab-login');
+      var tabSignup = document.getElementById('tab-signup');
+      var nameWrapper = document.getElementById('name-field-wrapper');
+      var forgotRow = document.getElementById('forgot-password-row');
+      var submitLabel = document.getElementById('submit-label');
+      var spinner = document.getElementById('submit-spinner');
+
+      if (tab === 'signup') {
+        tabSignup.classList.add('bg-primary', 'text-on-primary');
+        tabSignup.classList.remove('text-on-surface-variant');
+        tabSignup.setAttribute('aria-selected', 'true');
+
+        tabLogin.classList.remove('bg-primary', 'text-on-primary');
+        tabLogin.classList.add('text-on-surface-variant');
+        tabLogin.setAttribute('aria-selected', 'false');
+
+        nameWrapper.classList.remove('hidden');
+        nameWrapper.classList.add('flex');
+        forgotRow.classList.add('hidden');
+        spinner.classList.add('hidden');
+        submitLabel.textContent = 'Create account';
+      } else {
+        tabLogin.classList.add('bg-primary', 'text-on-primary');
+        tabLogin.classList.remove('text-on-surface-variant');
+        tabLogin.setAttribute('aria-selected', 'true');
+
+        tabSignup.classList.remove('bg-primary', 'text-on-primary');
+        tabSignup.classList.add('text-on-surface-variant');
+        tabSignup.setAttribute('aria-selected', 'false');
+
+        nameWrapper.classList.add('hidden');
+        nameWrapper.classList.remove('flex');
+        forgotRow.classList.remove('hidden');
+        spinner.classList.remove('hidden');
+        submitLabel.textContent = 'Signing in...';
+      }
+    }
+
+    function clearPasswordError() {
+      var pw = document.getElementById('auth-password');
+      var err = document.getElementById('password-error');
+      if (pw.value.length >= 8) {
+        pw.setAttribute('aria-invalid', 'false');
+        pw.classList.remove('border-error');
+        pw.classList.add('border-surface-variant');
+        err.classList.add('hidden');
+      }
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      var btn = document.getElementById('auth-submit-btn');
+      var spinner = document.getElementById('submit-spinner');
+      var label = document.getElementById('submit-label');
+      spinner.classList.remove('hidden');
+      btn.setAttribute('aria-busy', 'true');
+      label.textContent = currentTab === 'signup' ? 'Creating account...' : 'Signing in...';
+      setTimeout(function () {
+        window.location.href = currentTab === 'signup' ? 'OnboardingStep1.html' : 'Dashboard.html';
+      }, 450);
+    }
+  </script>
+
+
+<script src="assets/proto.js"></script></body></html>

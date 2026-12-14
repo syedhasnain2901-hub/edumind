@@ -1,0 +1,337 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMind AI — Quiz Question (After Answering)</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.png">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2A2259',
+        'on-primary': '#FFFFFF',
+        'secondary': '#AB97FF',
+        'on-secondary': '#2A2259',
+        'accent': '#B8EE45',
+        'on-accent': '#2A2259',
+        'surface': '#F6F5FC',
+        'on-surface': '#2A2259',
+        'surface-container': '#FFFFFF',
+        'on-surface-container': '#2A2259',
+        'surface-variant': '#E2E2E9',
+        'on-surface-variant': '#5D5E64',
+        'on-dark-muted': '#C8BFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'urdu': ['"Noto Nastaliq Urdu"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'urdu-lg': ['22px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '400' }],
+        'urdu-md': ['18px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'micro': '200ms',
+        'standard': '350ms',
+        'entrance': '500ms',
+        'gentle': '600ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'standard': '0ms',
+        'entrance': '0ms',
+        'gentle': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'ease-out',
+        'standard': 'ease-out',
+        'entrance': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'gentle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    @keyframes voltyFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes voltyBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+    @keyframes nodePulse {
+      0%, 100% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.16); opacity: 0.2; }
+    }
+    @keyframes fadeRise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .volty-float { animation: voltyFloat 3s ease-out infinite; }
+    .volty-eye { transform-box: fill-box; transform-origin: center; animation: voltyBlink 4s ease-out infinite; }
+    .node-pulse { animation: nodePulse 2s ease-out infinite; }
+    .fade-rise { animation: fadeRise 450ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .volty-float, .volty-eye, .node-pulse, .fade-rise { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Desktop Left Sidebar -->
+    <aside aria-label="App navigation" class="hidden lg:flex lg:flex-col lg:justify-between lg:w-64 lg:shrink-0 min-h-[1024px] bg-primary text-on-primary p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-xl">
+        <a href="LandingPage.html" class="flex items-center gap-sm px-sm">
+          <img src="assets/logo.png" alt="EduMind AI" class="w-9 h-9 rounded-sm object-cover">
+          <span class="font-headline text-title-lg text-on-primary">EduMind <span class="text-secondary">AI</span></span>
+        </a>
+
+        <nav class="flex flex-col gap-xs">
+          <a href="Dashboard.html" class="flex items-center gap-md rounded-full text-on-dark-muted hover:text-on-primary hover:bg-on-primary/10 px-md py-sm font-label text-label-lg transition-colors duration-micro ease-micro">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+          <a href="JourneyHome.html" class="flex items-center gap-md rounded-full text-on-dark-muted hover:text-on-primary hover:bg-on-primary/10 px-md py-sm font-label text-label-lg transition-colors duration-micro ease-micro">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2.5" y="7" width="19" height="10" rx="5" stroke="currentColor" stroke-width="2"></rect>
+              <path d="M7.5 10v4M5.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+              <circle cx="15.5" cy="11" r="1" fill="currentColor"></circle>
+              <circle cx="17.5" cy="13" r="1" fill="currentColor"></circle>
+            </svg>
+            <span>Journey</span>
+          </a>
+          <a href="NotesMakerResult.html" class="flex items-center gap-md rounded-full text-on-dark-muted hover:text-on-primary hover:bg-on-primary/10 px-md py-sm font-label text-label-lg transition-colors duration-micro ease-micro">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">description</span>
+            <span>Notes Maker</span>
+          </a>
+          <a href="QuizSetup.html" aria-current="page" class="flex items-center gap-md rounded-full bg-accent text-on-accent px-md py-sm font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">quiz</span>
+            <span>Quiz</span>
+          </a>
+          <a href="UrduExplainer.html" class="flex items-center gap-md rounded-full text-on-dark-muted hover:text-on-primary hover:bg-on-primary/10 px-md py-sm font-label text-label-lg transition-colors duration-micro ease-micro">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">translate</span>
+            <span>Urdu Explainer</span>
+          </a>
+          <a href="StudyPlanner.html" class="flex items-center gap-md rounded-full text-on-dark-muted hover:text-on-primary hover:bg-on-primary/10 px-md py-sm font-label text-label-lg transition-colors duration-micro ease-micro">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+            <span>Study Planner</span>
+          </a>
+          <a href="Settings.html" class="flex items-center gap-md rounded-full text-on-dark-muted hover:text-on-primary hover:bg-on-primary/10 px-md py-sm font-label text-label-lg transition-colors duration-micro ease-micro">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-sm rounded-full bg-on-primary/10 p-sm pr-md">
+        <span class="w-9 h-9 rounded-full bg-secondary text-on-secondary font-headline text-title-md inline-flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+        </span>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-lg text-on-primary truncate">Student</span>
+          <span class="text-label-sm text-on-dark-muted">Level 0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col pb-24 lg:pb-xl">
+
+      <!-- Shared Top Bar -->
+      <header class="w-full px-md sm:px-xl py-md flex items-center justify-between gap-md">
+        <div class="relative flex-1 max-w-md">
+          <span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search notes, PDFs, or topics..." aria-label="Search notes, PDFs, or topics" class="w-full rounded-full border border-surface-variant bg-surface-container pl-2xl pr-lg py-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-secondary/40 focus:outline-none">
+        </div>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <div class="hidden sm:flex items-center gap-xs" aria-label="Journey stats">
+            <span class="inline-flex items-center gap-xs rounded-full bg-surface-container border border-surface-variant px-sm py-xs font-label text-label-sm text-on-surface tabular-nums" title="Streak">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2C12 2 7 7.2 7 12.5C7 15.8 9.2 18.5 12 19C14.8 18.5 17 15.8 17 12.5C17 9.8 15.4 7.2 14.3 5.8C14.1 7.6 13 8.8 11.8 9.2C12.3 6.5 12 2 12 2Z" fill="#2A2259"></path>
+                <path d="M12 10.5C10.5 12 10 13.6 10.5 15.1C10.8 16 11.4 16.6 12 16.8C12.9 16.5 13.7 15.5 13.7 14.1C13.7 12.7 12.8 11.4 12 10.5Z" fill="#B8EE45"></path>
+              </svg>
+              <span>0</span>
+            </span>
+            <span class="inline-flex items-center gap-xs rounded-full bg-surface-container border border-surface-variant px-sm py-xs font-label text-label-sm text-on-surface tabular-nums" title="XP">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="#2A2259"></circle>
+                <path d="M13 5L7.5 13H11.5L10.5 19L16.5 11H12.5L13 5Z" fill="#B8EE45"></path>
+              </svg>
+              <span>0</span>
+            </span>
+            <span class="inline-flex items-center gap-xs rounded-full bg-surface-container border border-surface-variant px-sm py-xs font-label text-label-sm text-on-surface tabular-nums" title="Coins">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="#AB97FF"></circle>
+                <circle cx="12" cy="12" r="6.5" stroke="#2A2259" stroke-width="1.5"></circle>
+                <circle cx="12" cy="12" r="2.2" fill="#2A2259"></circle>
+              </svg>
+              <span>0</span>
+            </span>
+          </div>
+          <button type="button" aria-label="Notifications" class="w-10 h-10 rounded-full bg-surface-container border border-surface-variant text-on-surface inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+          </button>
+          <span class="w-10 h-10 rounded-full bg-primary text-on-primary font-headline text-title-md inline-flex items-center justify-center" aria-label="User avatar"><span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span></span>
+        </div>
+      </header>
+
+      <!-- Quiz Question (After Answering) Content -->
+      <main class="flex-1 px-md sm:px-xl py-md flex flex-col items-center justify-center">
+        <div class="w-full max-w-3xl flex flex-col gap-lg">
+
+          <!-- Top: Lime Progress Bar + "Question 0 of 0" -->
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-headline text-title-md text-on-surface tabular-nums">Question 0 of 0</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-surface-variant overflow-hidden" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="10" aria-label="Quiz progress">
+              <div class="h-full w-0 rounded-full bg-accent"></div>
+            </div>
+          </div>
+
+          <!-- Center: Large Indigo Rounded Empty State Card -->
+          <article class="bg-primary text-on-primary rounded-xl p-xl sm:p-2xl shadow-sm flex flex-col items-center text-center gap-md">
+            <div class="w-14 h-14 rounded-full bg-secondary/20 text-secondary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">quiz</span>
+            </div>
+            <h1 class="font-headline text-headline-md text-on-primary text-balance">
+              No answered question to review yet.
+            </h1>
+            <a href="QuizSetup.html" class="inline-flex items-center justify-center rounded-full bg-accent text-on-accent px-xl py-sm font-label text-label-lg transition-transform duration-micro ease-micro hover:-translate-y-0.5 active:scale-95">
+              Start a quiz
+            </a>
+          </article>
+
+          <!-- Purple Explanation Card -->
+          <article class="bg-secondary text-on-secondary rounded-xl p-lg flex flex-col gap-xs shadow-sm">
+            <h2 class="font-headline text-title-md text-on-secondary">Explanation</h2>
+            <p class="text-body-md text-on-secondary">
+              Answer a question to see why it is correct or incorrect.
+            </p>
+            <p class="text-body-sm text-on-secondary pt-xs">AI can make mistakes. Verify with your textbook.</p>
+          </article>
+
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Responsive Bottom Bar -->
+    <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-primary text-on-primary border-t border-secondary/20 px-xs py-xs grid grid-cols-7 gap-xs">
+      <a href="Dashboard.html" class="flex flex-col items-center justify-center rounded-full text-on-dark-muted py-xs px-xs">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+        <span class="text-label-sm">Home</span>
+      </a>
+      <a href="JourneyHome.html" class="flex flex-col items-center justify-center rounded-full text-on-dark-muted py-xs px-xs">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2.5" y="7" width="19" height="10" rx="5" stroke="currentColor" stroke-width="2"></rect>
+          <path d="M7.5 10v4M5.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          <circle cx="15.5" cy="11" r="1" fill="currentColor"></circle>
+          <circle cx="17.5" cy="13" r="1" fill="currentColor"></circle>
+        </svg>
+        <span class="text-label-sm">Journey</span>
+      </a>
+      <a href="NotesMakerResult.html" class="flex flex-col items-center justify-center rounded-full text-on-dark-muted py-xs px-xs">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span>
+        <span class="text-label-sm">Notes</span>
+      </a>
+      <a href="QuizSetup.html" aria-current="page" class="flex flex-col items-center justify-center rounded-full bg-accent text-on-accent py-xs px-xs">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+        <span class="text-label-sm">Quiz</span>
+      </a>
+      <a href="UrduExplainer.html" class="flex flex-col items-center justify-center rounded-full text-on-dark-muted py-xs px-xs">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">translate</span>
+        <span class="text-label-sm">Urdu</span>
+      </a>
+      <a href="StudyPlanner.html" class="flex flex-col items-center justify-center rounded-full text-on-dark-muted py-xs px-xs">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+        <span class="text-label-sm">Plan</span>
+      </a>
+      <a href="Settings.html" class="flex flex-col items-center justify-center rounded-full text-on-dark-muted py-xs px-xs">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+        <span class="text-label-sm">Settings</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- Floating Round VOLTY Button (Bottom-Right) -->
+  <div class="fixed bottom-24 lg:bottom-xl right-lg z-40 flex flex-col items-end gap-sm">
+    <div id="volty-popover" class="hidden rounded-xl rounded-br-sm bg-primary text-on-primary px-md py-sm shadow-sm max-w-xs">
+      <p class="text-body-sm text-on-primary">Hi! Ready to practice in Journey?</p>
+    </div>
+    <button type="button" onclick="var p=document.getElementById(&#39;volty-popover&#39;); if(p) p.classList.toggle(&#39;hidden&#39;);" title="Ask VOLTY" aria-label="Ask VOLTY" class="volty-float w-14 h-14 rounded-full bg-surface-container border-secondary shadow-sm flex items-center justify-center transition-transform duration-micro ease-micro hover:scale-105 active:scale-95" style="border-width: 3px;">
+      <svg class="w-10 h-10" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <line x1="32" y1="13" x2="32" y2="8" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+        <circle cx="32" cy="6" r="3.5" fill="#B8EE45" stroke="#2A2259" stroke-width="1.8"></circle>
+        <rect x="14" y="14" width="36" height="28" rx="9" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+        <rect x="19" y="20" width="26" height="16" rx="5" fill="#2A2259"></rect>
+        <ellipse class="volty-eye" cx="27" cy="27" rx="2.4" ry="3.4" fill="#B8EE45"></ellipse>
+        <ellipse class="volty-eye" cx="37" cy="27" rx="2.4" ry="3.4" fill="#B8EE45"></ellipse>
+        <path d="M28 32.5C29.5 34 34.5 34 36 32.5" stroke="#B8EE45" stroke-width="1.8" stroke-linecap="round"></path>
+        <circle cx="10" cy="40" r="3.5" fill="#AB97FF" stroke="#2A2259" stroke-width="1.5"></circle>
+        <circle cx="54" cy="40" r="3.5" fill="#AB97FF" stroke="#2A2259" stroke-width="1.5"></circle>
+        <rect x="21" y="44" width="22" height="11" rx="5.5" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2"></rect>
+        <circle cx="32" cy="49.5" r="2.6" fill="#AB97FF"></circle>
+      </svg>
+    </button>
+  </div>
+
+
+<script src="assets/proto.js"></script></body></html>

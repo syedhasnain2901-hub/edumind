@@ -1,0 +1,64 @@
+{
+  "label": "TEST: Synthetic educational benchmark material",
+  "chunks": [
+    {
+      "chunkId": "synth_c1",
+      "page": 1,
+      "heading": "Basic Mechanics of Uniform Motion",
+      "text": "TEST: Uniform rectilinear motion describes a particle moving along a straight line with constant velocity. The position s at time t is given by s = v * t where v is constant speed."
+    },
+    {
+      "chunkId": "synth_c2",
+      "page": 2,
+      "heading": "Newtonian Force and Acceleration",
+      "text": "TEST: Force is defined as an external interaction that causes an object of mass m to accelerate at rate a. The fundamental equation is Force equals mass times acceleration, F = m * a."
+    },
+    {
+      "chunkId": "synth_c3",
+      "page": 3,
+      "heading": "Work and Kinetic Energy",
+      "text": "TEST: Work W done by a constant force F over displacement d is W = F * d * cos(theta). Kinetic energy is defined as half of mass times velocity squared, KE = 0.5 * m * v^2."
+    }
+  ],
+  "questions": [
+    {
+      "type": "mcq",
+      "stem": "What is the SI unit of force in standard mechanics?",
+      "options": ["Newton", "Joule", "Watt", "Pascal"],
+      "correct": 0,
+      "explanation": "Force is measured in Newtons in the International System of Units.",
+      "hints": ["Think of the unit named after the pioneer of classical mechanics.", "It corresponds to kg m/s^2.", "It is represented by the symbol N."],
+      "topic": "Newtonian Force and Acceleration",
+      "difficulty": 1,
+      "bloom": "remember"
+    },
+    {
+      "type": "numeric",
+      "stem": "A particle has mass m = 4 kg and acceleration a = 3 m/s^2. Calculate F = m * a.",
+      "options": [],
+      "correct": 0,
+      "numeric": {
+        "value": 12,
+        "tolerance": 0.1,
+        "unit": "N"
+      },
+      "explanation": "Multiplying mass 4 kg by acceleration 3 m/s^2 yields 12 Newtons.",
+      "hints": ["Identify the given mass and acceleration.", "Recall the formula relating force, mass, and acceleration.", "Multiply 4 by 3."],
+      "topic": "Newtonian Force and Acceleration",
+      "difficulty": 2,
+      "bloom": "apply"
+    }
+  ],
+  "urduParagraphs": [
+    "طبیعیات میں حرکت کی بنیادی تعریف یہ ہے کہ جسم وقت کے ساتھ اپنی پوزیشن تبدیل کرتا ہے۔",
+    "قوت وہ بیرونی عمل ہے جو کسی جسم کی رفتار یا سمت کو تبدیل کرتا ہے۔",
+    "توانائی کام کرنے کی صلاحیت کا نام ہے جو کائنات میں ہمیشہ محفوظ رہتی ہے۔",
+    "نیوٹن کا دوسرا قانون حرکت بتاتا ہے کہ قوت ماس اور ایکسلریشن کا حاصل ضرب ہے۔",
+    "رفتار کا مطلب ہے کہ اکائی وقت میں طے شدہ فاصلہ کتنا ہے۔",
+    "اسپیڈ اور ویلاسٹی میں فرق یہ ہے کہ ویلاسٹی کے ساتھ سمت بھی ہوتی ہے۔",
+    "پریشر فی اکائی رقبہ پر لگنے والی قوت کو کہا جاتا ہے۔",
+    "حرارت توانائی کی ایک قسم ہے جو ایک جسم سے دوسرے جسم میں منتقل ہوتی ہے۔",
+    "روشنی الیکٹرو مقناطیسی لہروں پر مشتمل ہوتی ہے جو خلا میں بھی سفر کرتی ہیں۔",
+    "کشش ثقل ہر دو اجسام کے درمیان پایا جانے والا باہمی کشش کا عمل ہے۔"
+  ]
+}

@@ -1,0 +1,634 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMind AI — Study smarter. Understand in Urdu.</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.png">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2A2259',
+        'on-primary': '#FFFFFF',
+        'secondary': '#AB97FF',
+        'on-secondary': '#2A2259',
+        'accent': '#B8EE45',
+        'on-accent': '#2A2259',
+        'surface': '#F6F5FC',
+        'on-surface': '#2A2259',
+        'surface-container': '#FFFFFF',
+        'on-surface-container': '#2A2259',
+        'surface-variant': '#E2E2E9',
+        'on-surface-variant': '#5D5E64',
+        'on-dark-muted': '#C8BFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'urdu': ['"Noto Nastaliq Urdu"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'urdu-lg': ['22px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '400' }],
+        'urdu-md': ['18px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'micro': '200ms',
+        'standard': '350ms',
+        'entrance': '500ms',
+        'gentle': '600ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'standard': '0ms',
+        'entrance': '0ms',
+        'gentle': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'ease-out',
+        'standard': 'ease-out',
+        'entrance': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'gentle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    .headline-outline {
+      color: transparent;
+      -webkit-text-stroke: 2px #FFFFFF;
+    }
+
+    .hero-soft-glow {
+      background: radial-gradient(circle at 78% 42%, rgba(171, 151, 255, 0.22) 0%, rgba(42, 34, 89, 0) 62%);
+    }
+
+    /* Keyframes: calm 200-600ms ease-out + gentle hero float & marquee */
+    @keyframes wordRise {
+      0% {
+        opacity: 1;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes bubblePop {
+      0% {
+        opacity: 1;
+        transform: scale(0.94);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(1.03);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    @keyframes floatSlowReverse {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(8px);
+      }
+    }
+
+    @keyframes marqueeScroll {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    @keyframes loaderSlideLeft {
+      0% { transform: translateX(-48px); opacity: 0; }
+      60% { transform: translateX(6px); opacity: 1; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes loaderSlideRight {
+      0% { transform: translateX(48px); opacity: 0; }
+      60% { transform: translateX(-6px); opacity: 1; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes tailWiggle {
+      0%, 100% { transform: rotate(0deg); }
+      35% { transform: rotate(-10deg); }
+      70% { transform: rotate(8deg); }
+    }
+
+    .animate-word-rise {
+      animation: wordRise 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .animate-bubble-pop {
+      animation: bubblePop 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .animate-float-a {
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+
+    .animate-float-b {
+      animation: floatSlowReverse 6s ease-in-out infinite;
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 28s linear infinite;
+    }
+
+    .marquee-wrapper:hover .marquee-track {
+      animation-play-state: paused;
+    }
+
+    .loader-bubble-left {
+      animation: loaderSlideLeft 450ms ease-out forwards;
+    }
+
+    .loader-bubble-right {
+      animation: loaderSlideRight 450ms ease-out forwards;
+    }
+
+    .loader-wiggle {
+      animation: tailWiggle 350ms ease-out 450ms 1;
+    }
+
+    .reveal-card {
+      opacity: 1;
+      transform: translateY(0);
+      transition: transform 450ms ease-out;
+    }
+
+    .reveal-card.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #page-loader {
+        display: none !important;
+      }
+      .animate-word-rise,
+      .animate-bubble-pop,
+      .animate-float-a,
+      .animate-float-b,
+      .marquee-track {
+        animation: none !important;
+      }
+      .reveal-card {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+
+  <!-- Logo Loader on First Load -->
+  <div id="page-loader" class="fixed inset-0 z-50 bg-primary flex flex-col items-center justify-center gap-lg transition-opacity duration-entrance ease-out" aria-hidden="true">
+    <div class="relative flex items-center justify-center w-36 h-24">
+      <div class="loader-bubble-left loader-wiggle w-16 h-16 rounded-full rounded-br-sm bg-secondary opacity-95 -mr-3"></div>
+      <div class="loader-bubble-right loader-wiggle w-16 h-16 rounded-full rounded-bl-sm bg-accent opacity-95 -ml-3"></div>
+    </div>
+    <div class="flex items-center gap-sm">
+      <img src="assets/logo.png" alt="EduMind AI logo" class="w-8 h-8 rounded-sm object-cover">
+      <span class="font-headline text-title-lg text-on-primary">EduMind <span class="text-secondary">AI</span></span>
+    </div>
+  </div>
+
+  <!-- Main Page Shell (max 1440px, generous off-white lavender canvas) -->
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto px-md sm:px-xl py-md flex flex-col gap-2xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. Thin Utility Bar -->
+    <header class="w-full flex items-center justify-between px-sm text-body-sm text-on-surface-variant">
+      <a href="mailto:[SUPPORT_EMAIL]" class="hover:text-on-surface transition-colors duration-micro ease-micro">[SUPPORT_EMAIL]</a>
+      <span class="font-label text-label-sm text-on-surface">Urdu + English</span>
+    </header>
+
+    <!-- 2. Hero: One Large Deep-Indigo Rounded Card -->
+    <section class="relative overflow-hidden bg-primary text-on-primary rounded-xl p-lg sm:p-2xl hero-soft-glow">
+      <!-- Nav Inside Hero -->
+      <nav aria-label="Primary navigation" class="relative z-10 flex items-center justify-between gap-md mb-2xl">
+        <a href="#" class="flex items-center gap-sm shrink-0">
+          <img src="assets/logo.png" alt="EduMind AI" class="w-10 h-10 rounded-sm object-cover">
+          <span class="font-headline text-title-lg text-on-primary">EduMind <span class="text-secondary">AI</span></span>
+        </a>
+
+        <div class="hidden md:flex items-center gap-xl text-body-sm text-on-dark-muted">
+          <a href="#features" class="hover:text-on-primary transition-colors duration-micro ease-micro">Features</a>
+          <a href="JourneyHome.html" class="hover:text-on-primary transition-colors duration-micro ease-micro">Journey</a>
+          <a href="#how-it-works" class="hover:text-on-primary transition-colors duration-micro ease-micro">How it works</a>
+          <a href="#urdu-explainer" class="hover:text-on-primary transition-colors duration-micro ease-micro">Urdu Explainer</a>
+          <a href="LoginSignup.html" class="hover:text-on-primary transition-colors duration-micro ease-micro">Login</a>
+        </div>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <!-- COMPONENT: button-primary -->
+          <a href="OnboardingStep1.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-accent text-on-accent px-lg py-sm font-label text-label-lg transition-transform duration-micro ease-micro hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span data-design-text-token="label-lg">Get started</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Hero 12-Column Grid -->
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-xl py-md sm:py-lg">
+        <!-- Left Content (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col items-start gap-lg">
+          <span class="inline-flex items-center rounded-full border border-secondary/40 px-md py-xs font-label text-label-sm text-secondary tracking-wider">
+            AI-POWERED STUDY COMPANION
+          </span>
+
+          <h1 class="font-headline text-display-lg-mobile sm:text-display-lg text-on-primary text-balance leading-tight">
+            <span class="block">
+              <span class="inline-block animate-word-rise" style="animation-delay: 60ms;">STUDY</span>
+              <span class="inline-block animate-word-rise" style="animation-delay: 140ms;">SMARTER.</span>
+            </span>
+            <span class="block mt-xs">
+              <span class="inline-block headline-outline animate-word-rise" style="animation-delay: 220ms;">UNDERSTAND</span>
+              <span class="inline-block headline-outline animate-word-rise" style="animation-delay: 300ms;">IN</span>
+              <span class="inline-block rounded-full bg-accent text-on-accent px-lg py-xs ml-xs animate-bubble-pop" style="animation-delay: 380ms;">URDU</span>
+            </span>
+          </h1>
+
+          <p class="text-body-lg text-on-dark-muted max-w-prose text-pretty">
+            Upload your PDF. Get clean notes, practice quizzes, simple Urdu explanations and a study plan that fits your exam date.
+          </p>
+
+          <!-- Pill Input with Circular Lime Arrow Button -->
+          <form id="hero-pdf-form" class="w-full max-w-xl" onsubmit="handleHeroSubmit(event)">
+            <div class="flex items-center rounded-full bg-surface-container p-xs pl-lg border border-surface-variant shadow-sm focus-within:ring-2 focus-within:ring-accent">
+              <input id="hero-topic-input" type="text" placeholder="Drop your PDF here or type a topic..." aria-label="Drop your PDF here or type a topic" class="w-full bg-transparent border-0 text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0 focus:outline-none">
+              <!-- COMPONENT: button-icon -->
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="submit" aria-label="Start with PDF or topic" class="shrink-0 inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent text-on-accent transition-transform duration-micro ease-micro hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+            <p id="hero-form-note" class="mt-sm text-body-sm text-accent hidden" role="status"></p>
+          </form>
+
+          <!-- Three Small Fact Chips -->
+          <div class="flex flex-wrap items-center gap-sm">
+            <!-- COMPONENT: chip-action -->
+            <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center rounded-full border border-secondary/40 bg-primary/40 text-on-primary px-md py-xs font-label text-label-sm">
+              <span data-design-text-token="label-sm">PDF to notes</span>
+            </span>
+            <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center rounded-full border border-secondary/40 bg-primary/40 text-on-primary px-md py-xs font-label text-label-sm">
+              <span data-design-text-token="label-sm">Urdu + English</span>
+            </span>
+            <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center rounded-full border border-secondary/40 bg-primary/40 text-on-primary px-md py-xs font-label text-label-sm">
+              <span data-design-text-token="label-sm">Quiz + Planner</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Decorative Overlapping Bubbles (5 cols) -->
+        <div class="lg:col-span-5 flex items-center justify-center py-lg" aria-hidden="true">
+          <div class="relative w-72 h-60 sm:w-80 sm:h-64 flex items-center justify-center">
+            <!-- Purple Bubble (Left, overlapping) -->
+            <div class="animate-float-a w-44 h-44 sm:w-48 sm:h-48 rounded-full rounded-br-sm bg-secondary/95 -mr-6 shadow-md flex items-center justify-center">
+              <span class="font-headline text-title-lg text-on-secondary">English</span>
+            </div>
+            <!-- Lime Bubble (Right, overlapping) -->
+            <div class="animate-float-b w-44 h-44 sm:w-48 sm:h-48 rounded-full rounded-bl-sm bg-accent/95 -ml-6 mt-lg shadow-md flex items-center justify-center">
+              <span class="font-urdu text-urdu-lg text-on-accent" dir="rtl">اردو</span>
+            </div>
+            <!-- VOLTY (Wave State) -->
+            <div class="absolute -bottom-3 -left-2 rounded-full bg-surface-container border-2 border-secondary p-xs shadow-sm animate-float-a" style="animation-delay: 200ms;">
+              <svg class="w-12 h-12" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+                <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+                <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+                <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+                <ellipse cx="34" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+                <ellipse cx="46" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+                <path d="M35.5 34.5C37 36.2 43 36.2 44.5 34.5" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+                <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+                <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+                <circle cx="19" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+                <circle cx="62" cy="44" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Marquee Strip of Subjects -->
+    <section aria-label="Supported subjects" class="marquee-wrapper w-full overflow-hidden rounded-full bg-surface-container border border-surface-variant py-md">
+      <div class="marquee-track flex items-center gap-2xl px-xl">
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Physics</span>
+        <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Chemistry</span>
+        <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Biology</span>
+        <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Maths</span>
+        <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Computer Science</span>
+        <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">English</span>
+        <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Pak Studies</span>
+        <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+        <!-- Duplicate track for seamless loop -->
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Physics</span>
+        <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Chemistry</span>
+        <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Biology</span>
+        <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Maths</span>
+        <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Computer Science</span>
+        <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">English</span>
+        <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+        <span class="font-headline text-title-lg text-on-surface whitespace-nowrap">Pak Studies</span>
+        <span class="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <!-- 4. HOW IT WORKS -->
+    <section id="how-it-works" class="flex flex-col gap-xl py-md">
+      <div class="flex flex-col gap-xs">
+        <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg text-on-surface">HOW IT WORKS</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
+        <article class="reveal-card bg-surface-container border border-surface-variant rounded-lg p-xl shadow-sm transition-transform duration-standard ease-standard hover:-translate-y-1 flex flex-col gap-md">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary text-on-primary font-headline text-title-lg tabular-nums">01</span>
+          <h3 class="font-headline text-title-lg text-on-surface">Upload your PDF</h3>
+          <p class="text-body-md text-on-surface-variant text-pretty">Pick any chapter PDF and bring it right into your study space.</p>
+        </article>
+
+        <article class="reveal-card bg-surface-container border border-surface-variant rounded-lg p-xl shadow-sm transition-transform duration-standard ease-standard hover:-translate-y-1 flex flex-col gap-md" style="transition-delay: 80ms;">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-secondary text-on-secondary font-headline text-title-lg tabular-nums">02</span>
+          <h3 class="font-headline text-title-lg text-on-surface">Learn in simple Urdu</h3>
+          <p class="text-body-md text-on-surface-variant text-pretty">Read clear English notes side by side with easy Urdu explanations.</p>
+        </article>
+
+        <article class="reveal-card bg-surface-container border border-surface-variant rounded-lg p-xl shadow-sm transition-transform duration-standard ease-standard hover:-translate-y-1 flex flex-col gap-md" style="transition-delay: 160ms;">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent text-on-accent font-headline text-title-lg tabular-nums">03</span>
+          <h3 class="font-headline text-title-lg text-on-surface">Practice and plan</h3>
+          <p class="text-body-md text-on-surface-variant text-pretty">Test yourself with quick quizzes and follow a daily timetable up to your exam.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. FEATURES -->
+    <section id="features" class="flex flex-col gap-xl py-md">
+      <div class="flex flex-col gap-xs">
+        <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg text-on-surface">FEATURES</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-lg items-stretch">
+        <!-- Smart Notes -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="reveal-card bg-surface-container text-on-surface-container border border-surface-variant rounded-lg p-xl shadow-sm transition-transform duration-standard ease-standard hover:-translate-y-1 flex flex-col gap-md h-full">
+          <div class="w-12 h-12 rounded-full bg-surface flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">description</span>
+          </div>
+          <h3 class="font-headline text-title-lg" data-design-text-token="title-lg">Smart Notes</h3>
+          <p class="text-body-md text-on-surface-variant text-balance" data-design-text-token="body-md">Clean chapter summaries made directly from your PDF.</p>
+        </article>
+
+        <!-- AI Quizzes -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="reveal-card bg-surface-container text-on-surface-container border border-surface-variant rounded-lg p-xl shadow-sm transition-transform duration-standard ease-standard hover:-translate-y-1 flex flex-col gap-md h-full" style="transition-delay: 80ms;">
+          <div class="w-12 h-12 rounded-full bg-surface flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">quiz</span>
+          </div>
+          <h3 class="font-headline text-title-lg" data-design-text-token="title-lg">AI Quizzes</h3>
+          <p class="text-body-md text-on-surface-variant" data-design-text-token="body-md">Short practice questions with instant feedback on every answer.</p>
+        </article>
+
+        <!-- Urdu Explainer (Lime-highlighted) -->
+        <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="reveal-card bg-accent text-on-accent rounded-lg p-xl shadow-sm transition-transform duration-standard ease-standard hover:-translate-y-1 flex flex-col gap-md h-full" style="transition-delay: 160ms;">
+          <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">translate</span>
+          </div>
+          <h3 class="font-headline text-title-lg" data-design-text-token="title-lg">Urdu Explainer</h3>
+          <p class="text-body-md text-on-accent" data-design-text-token="body-md">Difficult textbook lines explained in clear, everyday Urdu.</p>
+        </article>
+
+        <!-- Study Planner -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="reveal-card bg-surface-container text-on-surface-container border border-surface-variant rounded-lg p-xl shadow-sm transition-transform duration-standard ease-standard hover:-translate-y-1 flex flex-col gap-md h-full" style="transition-delay: 240ms;">
+          <div class="w-12 h-12 rounded-full bg-surface flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">calendar_month</span>
+          </div>
+          <h3 class="font-headline text-title-lg" data-design-text-token="title-lg">Study Planner</h3>
+          <p class="text-body-md text-on-surface-variant" data-design-text-token="body-md">A personal timetable built around your exam date.</p>
+        </article>
+
+        <!-- Journey -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="reveal-card bg-surface-container text-on-surface-container border border-surface-variant rounded-lg p-xl shadow-sm transition-transform duration-standard ease-standard hover:-translate-y-1 flex flex-col gap-md h-full" style="transition-delay: 320ms;">
+          <div class="w-12 h-12 rounded-full bg-surface flex items-center justify-center text-primary">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2.5" y="7" width="19" height="10" rx="5" stroke="currentColor" stroke-width="2"></rect>
+              <path d="M7.5 10v4M5.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+              <circle cx="15.5" cy="11" r="1" fill="currentColor"></circle>
+              <circle cx="17.5" cy="13" r="1" fill="currentColor"></circle>
+            </svg>
+          </div>
+          <h3 class="font-headline text-title-lg" data-design-text-token="title-lg">Journey</h3>
+          <p class="text-body-md text-on-surface-variant" data-design-text-token="body-md">50 levels per subject, XP, streaks, and VOLTY robot tutor.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. Showcase: ENGLISH IN, EASY URDU OUT -->
+    <section id="urdu-explainer" class="flex flex-col gap-xl py-md">
+      <div class="flex flex-col gap-xs">
+        <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg text-on-surface">ENGLISH IN, EASY URDU OUT</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
+        <!-- Left Purple Speech Bubble -->
+        <article class="reveal-card bg-secondary text-on-secondary rounded-xl rounded-bl-sm p-xl flex flex-col justify-between gap-md shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center rounded-full bg-primary text-on-primary px-md py-xs font-label text-label-sm">Original</span>
+            <span class="font-label text-label-sm text-on-secondary">English</span>
+          </div>
+          <p class="text-body-lg text-on-secondary text-pretty">
+            Plants use sunlight, water, and carbon dioxide to make their own food through photosynthesis.
+          </p>
+        </article>
+
+        <!-- Right Lime Speech Bubble -->
+        <article class="reveal-card bg-accent text-on-accent rounded-xl rounded-br-sm p-xl flex flex-col justify-between gap-md shadow-sm" style="transition-delay: 100ms;">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center rounded-full bg-primary text-on-primary px-md py-xs font-label text-label-sm">Translated</span>
+            <span class="font-label text-label-sm text-on-accent">Urdu</span>
+          </div>
+          <p class="font-urdu text-urdu-lg text-on-accent text-right" dir="rtl" lang="ur">
+            پودے سورج کی روشنی، پانی اور کاربن ڈائی آکسائیڈ کی مدد سے اپنی خوراک خود بناتے ہیں۔
+          </p>
+        </article>
+      </div>
+
+      <p class="text-body-sm text-on-surface-variant">AI can make mistakes. Verify with your textbook.</p>
+    </section>
+
+    <!-- 7. HONEST BY DESIGN -->
+    <section class="flex flex-col gap-xl py-md">
+      <div class="flex flex-col gap-xs">
+        <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg text-on-surface">HONEST BY DESIGN</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
+        <article class="reveal-card bg-surface-container border border-surface-variant rounded-lg p-xl shadow-sm flex items-start gap-md">
+          <span class="material-symbols-outlined text-primary text-headline-md shrink-0" aria-hidden="true">menu_book</span>
+          <p class="font-title text-title-md text-on-surface">Made from your own PDF</p>
+        </article>
+
+        <article class="reveal-card bg-surface-container border border-surface-variant rounded-lg p-xl shadow-sm flex items-start gap-md" style="transition-delay: 80ms;">
+          <span class="material-symbols-outlined text-primary text-headline-md shrink-0" aria-hidden="true">fact_check</span>
+          <p class="font-title text-title-md text-on-surface">AI can make mistakes. Verify with your textbook.</p>
+        </article>
+
+        <article class="reveal-card bg-surface-container border border-surface-variant rounded-lg p-xl shadow-sm flex items-start gap-md" style="transition-delay: 160ms;">
+          <span class="material-symbols-outlined text-primary text-headline-md shrink-0" aria-hidden="true">event_note</span>
+          <p class="font-title text-title-md text-on-surface">A study plan is a guide, not a guarantee</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 8. Final CTA Indigo Banner -->
+    <section id="get-started" class="bg-primary text-on-primary rounded-xl p-xl sm:p-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
+      <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg text-on-primary text-balance">READY TO STUDY SMARTER?</h2>
+      <a href="OnboardingStep1.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="shrink-0 inline-flex items-center justify-center rounded-full bg-accent text-on-accent px-xl py-md font-label text-label-lg transition-transform duration-micro ease-micro hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <span data-design-text-token="label-lg">Get started</span>
+      </a>
+    </section>
+
+    <!-- 9. Footer -->
+    <footer class="w-full border-t border-surface-variant pt-xl pb-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-md">
+      <a href="#" class="inline-flex items-center gap-sm rounded-full bg-primary px-md py-xs">
+        <img src="assets/logo.png" alt="EduMind AI" class="w-8 h-8 rounded-full object-cover">
+        <span class="font-headline text-title-lg text-on-primary">EduMind <span class="text-secondary">AI</span></span>
+      </a>
+
+      <div class="flex flex-wrap items-center gap-lg text-body-sm text-on-surface-variant">
+        <a href="#privacy" class="hover:text-on-surface transition-colors duration-micro ease-micro">Privacy</a>
+        <a href="#terms" class="hover:text-on-surface transition-colors duration-micro ease-micro">Terms</a>
+        <a href="#contact" class="hover:text-on-surface transition-colors duration-micro ease-micro">Contact</a>
+        <a href="mailto:[SUPPORT_EMAIL]" class="hover:text-on-surface transition-colors duration-micro ease-micro">[SUPPORT_EMAIL]</a>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // Logo loader fade-out on first load
+    window.addEventListener('DOMContentLoaded', function () {
+      var loader = document.getElementById('page-loader');
+      if (loader) {
+        setTimeout(function () {
+          loader.style.opacity = '0';
+          loader.style.pointerEvents = 'none';
+          setTimeout(function () {
+            loader.style.display = 'none';
+          }, 450);
+        }, 800);
+      }
+
+      // Staggered scroll reveal for cards
+      var cards = document.querySelectorAll('.reveal-card');
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        cards.forEach(function (card) { observer.observe(card); });
+      } else {
+        cards.forEach(function (card) { card.classList.add('is-visible'); });
+      }
+    });
+
+    function handleHeroSubmit(e) {
+      e.preventDefault();
+      var input = document.getElementById('hero-topic-input');
+      var note = document.getElementById('hero-form-note');
+      var val = (input.value || '').trim() || 'your chapter';
+      note.textContent = 'Preview ready for "' + val + '" — scroll down to see English in, Easy Urdu out.';
+      note.classList.remove('hidden');
+    }
+  </script>
+
+
+<script src="assets/proto.js"></script></body></html>

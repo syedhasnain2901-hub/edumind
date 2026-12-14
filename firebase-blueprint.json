@@ -1,0 +1,358 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Minimal student profile and study preferences (no sensitive PII beyond auth email).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "grade": { "type": "string", "enum": ["6", "7", "8", "9", "10", "11", "12"] },
+        "board": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "studyLevel": { "type": "string", "enum": ["School", "College", "University", "Competitive exam", "School (Class 9–12)", "Exam Prep"] },
+        "subjects": { "type": "array" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ur", "both"] },
+        "examDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "dailyGoalMinutes": { "type": "integer" },
+        "dailyStudyHours": { "type": "integer" },
+        "preferredStudyTime": { "type": "string", "enum": ["Morning", "Afternoon", "Evening", "Night"] },
+        "remindersEnabled": { "type": "boolean" },
+        "leaderboardOptIn": { "type": "boolean" },
+        "onboardingStep": { "type": "integer" },
+        "onboardingCompleted": { "type": "boolean" },
+        "activeMaterialId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["student"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "onboardingCompleted", "role", "createdAt", "updatedAt"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Uploaded student study material metadata (original file is not kept).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "fileType": { "type": "string", "enum": ["pdf", "docx", "pptx", "txt"] },
+        "fileHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "fileSizeBytes": { "type": "integer" },
+        "pageCount": { "type": "integer" },
+        "totalPages": { "type": "integer" },
+        "pagesRead": { "type": "integer" },
+        "lastProcessedPage": { "type": "integer" },
+        "unreadablePages": { "type": "array" },
+        "chunkCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["processing", "ready", "error"] },
+        "errorCode": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "subject", "fileName", "fileType", "fileHash", "fileSizeBytes", "pageCount", "totalPages", "pagesRead", "lastProcessedPage", "unreadablePages", "chunkCount", "status", "createdAt", "updatedAt"]
+    },
+    "Chunk": {
+      "title": "Chunk",
+      "description": "Extracted study text chunk (< 8 KB) with 512-dim vector embedding belonging to a material.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "page": { "type": "integer" },
+        "heading": { "type": "string", "maxLength": 200 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "embedding": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "materialId", "page", "heading", "text", "embedding", "createdAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Structured study notes generated strictly from user material with source chunk citations.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialTitle": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "urduTitle": { "type": "string", "minLength": 0, "maxLength": 360 },
+        "depth": { "type": "string", "enum": ["short", "medium", "detailed"] },
+        "language": { "type": "string", "enum": ["en", "ur", "both"] },
+        "summary": { "type": "string", "maxLength": 6000 },
+        "urduSummary": { "type": "string", "maxLength": 6000 },
+        "sections": { "type": "array" },
+        "importantTerms": { "type": "array" },
+        "urduImportantTerms": { "type": "array" },
+        "bulletPoints": { "type": "array" },
+        "keyTerms": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "depth", "language", "summary", "sections", "importantTerms", "bulletPoints", "keyTerms", "createdAt", "updatedAt"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Quiz generated strictly from user material.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "questionType": { "type": "string", "enum": ["mcq", "short", "mixed"] },
+        "questionCount": { "type": "integer" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "materialId", "title", "difficulty", "questionType", "questionCount", "questions", "createdAt"]
+    },
+    "Attempt": {
+      "title": "Attempt",
+      "description": "Completed quiz or level attempt record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "quizId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "score": { "type": "integer" },
+        "scorePct": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "total": { "type": "integer" },
+        "weakTopics": { "type": "array" },
+        "answers": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "quizId", "score", "total", "weakTopics", "answers", "createdAt"]
+    },
+    "Explanation": {
+      "title": "Explanation",
+      "description": "Urdu explanation generated for a tricky concept or sentence.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceText": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "level": { "type": "string", "enum": ["simple", "very_simple"] },
+        "includeExample": { "type": "boolean" },
+        "urduText": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "exampleText": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "sourceText", "level", "includeExample", "urduText", "createdAt"]
+    },
+    "Plan": {
+      "title": "Plan",
+      "description": "Weekly study schedule built from exam dates and syllabus chapter names.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dailyHours": { "type": "integer" },
+        "studyDays": { "type": "array" },
+        "subjects": { "type": "array" },
+        "sessions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "dailyHours", "studyDays", "subjects", "sessions", "createdAt", "updatedAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "VOLTY Study Assistant conversation thread scoped to user material or journey context.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contextLabel": { "type": "string", "maxLength": 160 },
+        "language": { "type": "string", "enum": ["en", "ur"] },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "contextLabel", "language", "messages", "createdAt", "updatedAt"]
+    },
+    "Board": {
+      "title": "Board",
+      "description": "Pakistani education board metadata (read-only for signed-in users).",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "province": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["code", "name", "province"]
+    },
+    "Syllabus": {
+      "title": "Syllabus",
+      "description": "Researched board syllabus chapters and topics (read-only for signed-in users).",
+      "type": "object",
+      "properties": {
+        "boardCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "grade": { "type": "string", "enum": ["6", "7", "8", "9", "10", "11", "12"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "chapters": { "type": "array" }
+      },
+      "required": ["boardCode", "grade", "subject", "chapters"]
+    },
+    "QuestionBankItem": {
+      "title": "QuestionBankItem",
+      "description": "Server-curated Journey question bank item (server-writable only).",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "level": { "type": "integer" },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "explanation": { "type": "string", "maxLength": 1500 }
+      },
+      "required": ["subject", "difficulty", "level", "prompt", "options", "correctIndex", "explanation"]
+    },
+    "Progress": {
+      "title": "Progress",
+      "description": "Per-user Journey subject and level progress.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "boardCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "grade": { "type": "string", "enum": ["6", "7", "8", "9", "10", "11", "12"] },
+        "currentLevel": { "type": "integer" },
+        "completedLevels": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "stars": { "type": "integer" },
+        "dailyGoalMinutes": { "type": "integer" },
+        "minutesToday": { "type": "integer" },
+        "lastActiveDay": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "levelResults": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "subject", "boardCode", "grade", "currentLevel", "completedLevels", "xp", "stars", "createdAt", "updatedAt"]
+    },
+    "Stats": {
+      "title": "Stats",
+      "description": "Server-managed student XP, streak, coins, accuracy, and hint counters.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "xp": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "accuracyPct": { "type": "integer" },
+        "levelsCompleted": { "type": "integer" },
+        "hintsUsed": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "xp", "streak", "coins", "accuracyPct", "levelsCompleted", "hintsUsed", "updatedAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Server-awarded achievement milestone.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unlockedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "code", "title", "unlockedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Anonymized leaderboard row (no personal info/PII, server-writable only).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "alias": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "grade": { "type": "string", "enum": ["6", "7", "8", "9", "10", "11", "12"] },
+        "xp": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "alias", "grade", "xp", "streak", "updatedAt"]
+    },
+    "ErrorLog": {
+      "title": "ErrorLog",
+      "description": "Sanitized structured error record (code, route, time only — no sensitive text).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "errorId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "route": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "errorId", "code", "route", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private student profile and preferences keyed by Firebase Auth UID."
+    },
+    "/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "User-uploaded PDF study materials."
+    },
+    "/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/Chunk" },
+      "description": "Embedded text chunks linked to a user-owned material."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "Notes Maker outputs belonging to a student."
+    },
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/Quiz" },
+      "description": "Quiz Generator outputs belonging to a student."
+    },
+    "/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/Attempt" },
+      "description": "Student quiz attempt history."
+    },
+    "/explanations/{explanationId}": {
+      "schema": { "$ref": "#/entities/Explanation" },
+      "description": "Urdu Explainer saved explanations."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/Plan" },
+      "description": "Study Planner schedules."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/Chat" },
+      "description": "VOLTY assistant conversation history."
+    },
+    "/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/Board" },
+      "description": "Pakistani board syllabus catalog (read-only to signed-in users)."
+    },
+    "/syllabus/{syllabusId}": {
+      "schema": { "$ref": "#/entities/Syllabus" },
+      "description": "Board syllabus chapter catalog (read-only to signed-in users)."
+    },
+    "/questionBank/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionBankItem" },
+      "description": "Journey question bank (signed-in read-only, server-writable only)."
+    },
+    "/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/Progress" },
+      "description": "Per-subject Journey level progress owned by student."
+    },
+    "/stats/{statsId}": {
+      "schema": { "$ref": "#/entities/Stats" },
+      "description": "Student XP, streak, and coins summary (owner read-only, server-writable only)."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Earned badges (owner read-only, server-writable only)."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Anonymized leaderboard entries (signed-in read-only, server-writable only)."
+    },
+    "/errors/{errorDocId}": {
+      "schema": { "$ref": "#/entities/ErrorLog" },
+      "description": "Structured user error logs for Error Center diagnostics."
+    }
+  }
+}

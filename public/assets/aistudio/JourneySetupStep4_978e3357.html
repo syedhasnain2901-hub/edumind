@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMind AI — Journey Setup Result</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.png">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2A2259',
+        'on-primary': '#FFFFFF',
+        'secondary': '#AB97FF',
+        'on-secondary': '#2A2259',
+        'accent': '#B8EE45',
+        'on-accent': '#2A2259',
+        'surface': '#F6F5FC',
+        'on-surface': '#2A2259',
+        'surface-container': '#FFFFFF',
+        'on-surface-container': '#2A2259',
+        'surface-variant': '#E2E2E9',
+        'on-surface-variant': '#5D5E64',
+        'on-dark-muted': '#C8BFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'urdu': ['"Noto Nastaliq Urdu"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'urdu-lg': ['22px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '400' }],
+        'urdu-md': ['18px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'micro': '200ms',
+        'standard': '350ms',
+        'entrance': '500ms',
+        'gentle': '600ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'standard': '0ms',
+        'entrance': '0ms',
+        'gentle': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'ease-out',
+        'standard': 'ease-out',
+        'entrance': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'gentle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    @keyframes voltyWave {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-16deg); }
+    }
+    .anim-wave { transform-box: fill-box; transform-origin: 48px 52px; animation: voltyWave 1.4s ease-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-wave { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+
+  <main class="min-h-[1024px] w-full mx-auto px-md sm:px-xl py-xl flex flex-col items-center justify-center gap-lg" style="max-width: 1440px;" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Brand Mark -->
+    <a href="LandingPage.html" class="flex items-center gap-sm rounded-full bg-primary px-md py-sm">
+      <img src="assets/logo.png" alt="EduMind AI" class="w-8 h-8 rounded-sm object-cover">
+      <span class="font-headline text-title-md text-on-primary">EduMind <span class="text-secondary">AI</span></span>
+    </a>
+
+    <!-- Centered Indigo Card -->
+    <section class="w-full max-w-2xl bg-primary text-on-primary rounded-xl p-xl sm:p-2xl shadow-sm flex flex-col gap-xl">
+
+      <!-- Lime Progress Bar -->
+      <div class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="font-label text-label-sm text-secondary">STEP 4 OF 4</span>
+          <span class="font-label text-label-sm text-on-dark-muted tabular-nums">100%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-on-primary/15 overflow-hidden" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+          <div class="h-full rounded-full bg-accent" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Result Content -->
+      <div class="flex flex-col items-center text-center gap-lg py-md">
+        <div aria-label="VOLTY waving">
+          <svg class="w-24 h-24" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+            <line x1="40" y1="15" x2="40" y2="9" stroke="#AB97FF" stroke-width="2.5" stroke-linecap="round"></line>
+            <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#AB97FF" stroke-width="2"></circle>
+            <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+            <ellipse cx="34" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+            <ellipse cx="46" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+            <path d="M35 34.5C37 36.8 43 36.8 45 34.5" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+            <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+            <circle cx="19" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            <g class="anim-wave">
+              <circle cx="63" cy="36" r="5.5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            </g>
+          </svg>
+        </div>
+
+        <span class="rounded-full bg-secondary text-on-secondary px-lg py-xs font-label text-label-lg">Zone 1 · Getting Started</span>
+
+        <h1 class="font-headline text-headline-md sm:text-headline-lg text-on-primary">Your starting point: Level 1</h1>
+      </div>
+
+      <!-- Back (ghost) & Go to Journey (lime) -->
+      <div class="flex items-center justify-between gap-md pt-sm">
+        <a href="JourneySetupStep3.html" class="rounded-full border border-secondary/40 text-on-primary px-xl py-sm font-label text-label-lg hover:bg-on-primary/10 transition-colors duration-micro ease-micro">
+          Back
+        </a>
+        <a href="JourneyHome.html" class="rounded-full bg-accent text-on-accent px-xl py-sm font-label text-label-lg transition-transform duration-micro ease-micro hover:scale-105 active:scale-95">
+          Go to Journey
+        </a>
+      </div>
+
+    </section>
+
+  </main>
+
+
+
+<script src="assets/proto.js"></script></body></html>

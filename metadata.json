@@ -1,0 +1,6 @@
+{
+  "name": "EduMind AI",
+  "description": "Study smarter and understand in Urdu. AI-powered notes, quizzes, Urdu explanations, study planner, and a 50-level Journey for students in Pakistan (Grades 6 to 12).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

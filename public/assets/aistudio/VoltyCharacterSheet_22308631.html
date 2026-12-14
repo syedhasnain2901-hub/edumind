@@ -1,0 +1,399 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMind AI — VOLTY Character Sheet</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.png">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2A2259',
+        'on-primary': '#FFFFFF',
+        'secondary': '#AB97FF',
+        'on-secondary': '#2A2259',
+        'accent': '#B8EE45',
+        'on-accent': '#2A2259',
+        'surface': '#F6F5FC',
+        'on-surface': '#2A2259',
+        'surface-container': '#FFFFFF',
+        'on-surface-container': '#2A2259',
+        'surface-variant': '#E2E2E9',
+        'on-surface-variant': '#5D5E64',
+        'on-dark-muted': '#C8BFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'urdu': ['"Noto Nastaliq Urdu"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'urdu-lg': ['22px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '400' }],
+        'urdu-md': ['18px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'micro': '200ms',
+        'standard': '350ms',
+        'entrance': '500ms',
+        'gentle': '600ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'standard': '0ms',
+        'entrance': '0ms',
+        'gentle': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'ease-out',
+        'standard': 'ease-out',
+        'entrance': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'gentle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    @keyframes voltyFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes voltyBlink {
+      0%, 90%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+    @keyframes voltyWave {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-16deg); }
+    }
+    @keyframes voltySpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes voltyDot {
+      0%, 80%, 100% { transform: translateY(0px); opacity: 0.45; }
+      40% { transform: translateY(-3px); opacity: 1; }
+    }
+    @keyframes voltyTalk {
+      0%, 100% { transform: scaleY(0.75); }
+      50% { transform: scaleY(1.2); }
+    }
+    @keyframes voltyJump {
+      0%, 100% { transform: translateY(0px); }
+      45% { transform: translateY(-10px); }
+    }
+    .anim-float { animation: voltyFloat 3s ease-out infinite; }
+    .anim-blink { transform-box: fill-box; transform-origin: center; animation: voltyBlink 3.6s ease-out infinite; }
+    .anim-wave { transform-box: fill-box; transform-origin: 48px 52px; animation: voltyWave 1.4s ease-out infinite; }
+    .anim-spin { transform-box: fill-box; transform-origin: 40px 11px; animation: voltySpin 2.4s linear infinite; }
+    .anim-dot-1 { transform-box: fill-box; transform-origin: center; animation: voltyDot 1.2s ease-out infinite; }
+    .anim-dot-2 { transform-box: fill-box; transform-origin: center; animation: voltyDot 1.2s ease-out 0.2s infinite; }
+    .anim-dot-3 { transform-box: fill-box; transform-origin: center; animation: voltyDot 1.2s ease-out 0.4s infinite; }
+    .anim-talk { transform-box: fill-box; transform-origin: center; animation: voltyTalk 0.45s ease-out infinite; }
+    .anim-jump { animation: voltyJump 1.1s ease-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-float, .anim-blink, .anim-wave, .anim-spin, .anim-dot-1, .anim-dot-2, .anim-dot-3, .anim-talk, .anim-jump {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+
+  <main class="min-h-[1024px] w-full mx-auto px-lg sm:px-2xl py-2xl flex flex-col gap-2xl" style="max-width: 1440px;" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Board Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+      <div class="flex flex-col gap-xs">
+        <span class="font-label text-label-sm text-on-surface-variant tracking-wider">EDUMIND AI · CHARACTER DESIGN BOARD</span>
+        <h1 class="font-headline text-display-lg-mobile sm:text-display-lg text-on-surface">
+          MEET <span class="inline-block rounded-full bg-accent text-on-accent px-lg py-xs">VOLTY</span>
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-sm rounded-full bg-primary px-md py-sm self-start sm:self-auto">
+        <img src="assets/logo.png" alt="EduMind AI" class="w-7 h-7 rounded-sm object-cover">
+        <span class="font-headline text-title-md text-on-primary">EduMind <span class="text-secondary">AI</span></span>
+      </div>
+    </header>
+
+    <!-- 3 x 2 Grid of VOLTY States -->
+    <section aria-label="VOLTY animation states" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+
+      <!-- 1. Idle -->
+      <article class="bg-surface-container border border-surface-variant rounded-xl p-xl shadow-sm flex flex-col items-center text-center gap-md">
+        <div class="w-32 h-32 rounded-xl bg-surface flex items-center justify-center">
+          <svg class="w-24 h-24 anim-float" viewBox="0 0 80 80" fill="none" aria-label="VOLTY idle">
+            <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+            <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+            <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+            <ellipse class="anim-blink" cx="34" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+            <ellipse class="anim-blink" cx="46" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+            <path d="M35.5 34.5C37 36.2 43 36.2 44.5 34.5" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+            <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+            <circle cx="19" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            <circle cx="61" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="self-center rounded-full bg-secondary/25 text-on-surface px-md py-xs font-label text-label-sm">idle</span>
+          <p class="text-body-sm text-on-surface-variant">Floating gently with blinking lime eyes.</p>
+        </div>
+      </article>
+
+      <!-- 2. Wave -->
+      <article class="bg-surface-container border border-surface-variant rounded-xl p-xl shadow-sm flex flex-col items-center text-center gap-md">
+        <div class="w-32 h-32 rounded-xl bg-surface flex items-center justify-center">
+          <svg class="w-24 h-24" viewBox="0 0 80 80" fill="none" aria-label="VOLTY wave">
+            <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+            <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+            <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+            <ellipse cx="34" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+            <ellipse cx="46" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+            <path d="M35 34.5C37 36.8 43 36.8 45 34.5" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+            <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+            <circle cx="19" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            <g class="anim-wave">
+              <circle cx="63" cy="36" r="5.5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            </g>
+          </svg>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="self-center rounded-full bg-secondary/25 text-on-surface px-md py-xs font-label text-label-sm">wave</span>
+          <p class="text-body-sm text-on-surface-variant">Hand raised in a friendly greeting.</p>
+        </div>
+      </article>
+
+      <!-- 3. Think -->
+      <article class="bg-surface-container border border-surface-variant rounded-xl p-xl shadow-sm flex flex-col items-center text-center gap-md">
+        <div class="w-32 h-32 rounded-xl bg-surface flex items-center justify-center">
+          <svg class="w-24 h-24" viewBox="0 0 80 80" fill="none" aria-label="VOLTY think">
+            <g class="anim-spin">
+              <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+              <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+            </g>
+            <circle class="anim-dot-1" cx="62" cy="18" r="2.2" fill="#AB97FF"></circle>
+            <circle class="anim-dot-2" cx="67" cy="13" r="2.6" fill="#AB97FF"></circle>
+            <circle class="anim-dot-3" cx="72" cy="8" r="3" fill="#B8EE45" stroke="#2A2259" stroke-width="1.2"></circle>
+            <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+            <ellipse cx="32.5" cy="27" rx="2.6" ry="3.4" fill="#B8EE45"></ellipse>
+            <ellipse cx="44.5" cy="27" rx="2.6" ry="3.4" fill="#B8EE45"></ellipse>
+            <path d="M35 34.5H43" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+            <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+            <circle cx="24" cy="48" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            <circle cx="61" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="self-center rounded-full bg-secondary/25 text-on-surface px-md py-xs font-label text-label-sm">think</span>
+          <p class="text-body-sm text-on-surface-variant">Antenna spinning with small thinking dots.</p>
+        </div>
+      </article>
+
+      <!-- 4. Talk -->
+      <article class="bg-surface-container border border-surface-variant rounded-xl p-xl shadow-sm flex flex-col items-center text-center gap-md">
+        <div class="w-32 h-32 rounded-xl bg-surface flex items-center justify-center">
+          <svg class="w-24 h-24" viewBox="0 0 80 80" fill="none" aria-label="VOLTY talk">
+            <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+            <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+            <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+            <ellipse cx="34" cy="27.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+            <ellipse cx="46" cy="27.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+            <ellipse class="anim-talk" cx="40" cy="34.5" rx="4.2" ry="2.8" fill="#B8EE45"></ellipse>
+            <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+            <circle cx="19" cy="54" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            <circle cx="61" cy="54" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="self-center rounded-full bg-secondary/25 text-on-surface px-md py-xs font-label text-label-sm">talk</span>
+          <p class="text-body-sm text-on-surface-variant">Mouth open while explaining a step.</p>
+        </div>
+      </article>
+
+      <!-- 5. Happy -->
+      <article class="bg-surface-container border border-surface-variant rounded-xl p-xl shadow-sm flex flex-col items-center text-center gap-md">
+        <div class="w-32 h-32 rounded-xl bg-surface flex items-center justify-center">
+          <svg class="w-24 h-24 anim-jump" viewBox="0 0 80 80" fill="none" aria-label="VOLTY happy">
+            <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+            <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+            <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+            <path d="M31 28.5C32.2 26.2 35.8 26.2 37 28.5" stroke="#B8EE45" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M43 28.5C44.2 26.2 47.8 26.2 49 28.5" stroke="#B8EE45" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M34.5 33.5C36.5 36.8 43.5 36.8 45.5 33.5" stroke="#B8EE45" stroke-width="2.2" stroke-linecap="round"></path>
+            <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+            <circle cx="18" cy="40" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            <circle cx="62" cy="40" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="self-center rounded-full bg-accent text-on-accent px-md py-xs font-label text-label-sm">happy</span>
+          <p class="text-body-sm text-on-surface-variant">Squinting eyes and jumping for a win.</p>
+        </div>
+      </article>
+
+      <!-- 6. Sad -->
+      <article class="bg-surface-container border border-surface-variant rounded-xl p-xl shadow-sm flex flex-col items-center text-center gap-md">
+        <div class="w-32 h-32 rounded-xl bg-surface flex items-center justify-center">
+          <svg class="w-24 h-24" viewBox="0 0 80 80" fill="none" aria-label="VOLTY sad">
+            <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+            <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+            <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+            <ellipse cx="34" cy="28.5" rx="2.6" ry="3.2" fill="#B8EE45"></ellipse>
+            <ellipse cx="46" cy="28.5" rx="2.6" ry="3.2" fill="#B8EE45"></ellipse>
+            <path d="M35.5 36.2C37 34.2 43 34.2 44.5 36.2" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+            <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+            <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+            <circle cx="19" cy="60" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            <circle cx="61" cy="60" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="self-center rounded-full bg-secondary/25 text-on-surface px-md py-xs font-label text-label-sm">sad</span>
+          <p class="text-body-sm text-on-surface-variant">Mouth turned down for gentle encouragement.</p>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- Scale & Floating Button Row -->
+    <section aria-label="VOLTY sizes and floating button style" class="bg-surface-container border border-surface-variant rounded-xl p-xl shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-xl items-center">
+      <!-- Three Sizes: 120px, 56px, 32px -->
+      <div class="flex flex-col gap-md">
+        <span class="font-label text-label-sm text-on-surface-variant tracking-wider">SIZE SCALE</span>
+        <div class="flex flex-wrap items-end gap-xl">
+          <div class="flex flex-col items-center gap-xs">
+            <svg width="120" height="120" viewBox="0 0 80 80" fill="none" aria-label="VOLTY 120px">
+              <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+              <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+              <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+              <ellipse cx="34" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+              <ellipse cx="46" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+              <path d="M35.5 34.5C37 36.2 43 36.2 44.5 34.5" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+              <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+              <circle cx="19" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+              <circle cx="61" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            </svg>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">120px</span>
+          </div>
+
+          <div class="flex flex-col items-center gap-xs">
+            <svg width="56" height="56" viewBox="0 0 80 80" fill="none" aria-label="VOLTY 56px">
+              <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+              <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+              <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+              <ellipse cx="34" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+              <ellipse cx="46" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+              <path d="M35.5 34.5C37 36.2 43 36.2 44.5 34.5" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+              <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+              <circle cx="19" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+              <circle cx="61" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            </svg>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">56px</span>
+          </div>
+
+          <div class="flex flex-col items-center gap-xs">
+            <svg width="32" height="32" viewBox="0 0 80 80" fill="none" aria-label="VOLTY 32px">
+              <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+              <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+              <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+              <ellipse cx="34" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+              <ellipse cx="46" cy="28.5" rx="2.8" ry="3.8" fill="#B8EE45"></ellipse>
+              <path d="M35.5 34.5C37 36.2 43 36.2 44.5 34.5" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+              <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+              <circle cx="19" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+              <circle cx="61" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            </svg>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">32px</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Round Button Style -->
+      <div class="flex flex-col gap-md lg:items-end">
+        <span class="font-label text-label-sm text-on-surface-variant tracking-wider">FLOATING ROUND BUTTON</span>
+        <div class="flex items-center gap-lg">
+          <div class="w-16 h-16 rounded-full bg-surface-container border-secondary shadow-sm flex items-center justify-center" style="border-width: 3px;" aria-label="Floating VOLTY button">
+            <svg class="w-11 h-11" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <line x1="32" y1="13" x2="32" y2="8" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+              <circle cx="32" cy="6" r="3.5" fill="#B8EE45" stroke="#2A2259" stroke-width="1.8"></circle>
+              <rect x="14" y="14" width="36" height="28" rx="9" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <rect x="19" y="20" width="26" height="16" rx="5" fill="#2A2259"></rect>
+              <ellipse cx="27" cy="27" rx="2.4" ry="3.4" fill="#B8EE45"></ellipse>
+              <ellipse cx="37" cy="27" rx="2.4" ry="3.4" fill="#B8EE45"></ellipse>
+              <path d="M28 32.5C29.5 34 34.5 34 36 32.5" stroke="#B8EE45" stroke-width="1.8" stroke-linecap="round"></path>
+              <circle cx="10" cy="40" r="3.5" fill="#AB97FF" stroke="#2A2259" stroke-width="1.5"></circle>
+              <circle cx="54" cy="40" r="3.5" fill="#AB97FF" stroke="#2A2259" stroke-width="1.5"></circle>
+              <rect x="21" y="44" width="22" height="11" rx="5.5" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2"></rect>
+              <circle cx="32" cy="49.5" r="2.6" fill="#AB97FF"></circle>
+            </svg>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-lg text-on-surface">Bottom-Right Dock</span>
+            <span class="text-body-sm text-on-surface-variant">White circle, 3px purple border, soft shadow.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+
+
+<script src="assets/proto.js"></script></body></html>

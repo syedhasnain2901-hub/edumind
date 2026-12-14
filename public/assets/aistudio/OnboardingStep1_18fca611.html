@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMind AI — Onboarding Step 1</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.png">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2A2259',
+        'on-primary': '#FFFFFF',
+        'secondary': '#AB97FF',
+        'on-secondary': '#2A2259',
+        'accent': '#B8EE45',
+        'on-accent': '#2A2259',
+        'surface': '#F6F5FC',
+        'on-surface': '#2A2259',
+        'surface-container': '#FFFFFF',
+        'on-surface-container': '#2A2259',
+        'surface-variant': '#E2E2E9',
+        'on-surface-variant': '#5D5E64',
+        'on-dark-muted': '#C8BFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'urdu': ['"Noto Nastaliq Urdu"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'urdu-lg': ['22px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '400' }],
+        'urdu-md': ['18px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'micro': '200ms',
+        'standard': '350ms',
+        'entrance': '500ms',
+        'gentle': '600ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'standard': '0ms',
+        'entrance': '0ms',
+        'gentle': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'ease-out',
+        'standard': 'ease-out',
+        'entrance': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'gentle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    @keyframes progressFill {
+      from { transform: scaleX(0.3); }
+      to { transform: scaleX(1); }
+    }
+    .progress-bar-fill {
+      transform-origin: left center;
+      animation: progressFill 450ms ease-out both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .progress-bar-fill { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+
+  <main class="min-h-[1024px] w-full max-w-[1440px] mx-auto px-md sm:px-xl py-xl flex items-center justify-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <section class="w-full max-w-2xl bg-primary text-on-primary rounded-xl p-xl sm:p-2xl shadow-sm flex flex-col gap-xl">
+
+      <!-- Top Row: Logo + Step Counter -->
+      <header class="flex items-center justify-between gap-md">
+        <a href="LandingPage.html" class="inline-flex items-center gap-sm">
+          <img src="assets/logo.png" alt="EduMind AI" class="w-9 h-9 rounded-sm object-cover">
+          <span class="font-headline text-title-lg text-on-primary">EduMind <span class="text-secondary">AI</span></span>
+        </a>
+        <span class="font-label text-label-lg text-secondary tabular-nums">Step 1 of 3</span>
+      </header>
+
+      <!-- Lime Progress Bar -->
+      <div class="w-full h-2 rounded-full bg-on-primary/15 overflow-hidden" role="progressbar" aria-valuenow="1" aria-valuemin="1" aria-valuemax="3" aria-label="Onboarding progress">
+        <div class="progress-bar-fill h-full w-1/3 rounded-full bg-accent"></div>
+      </div>
+
+      <!-- Step 1 Content -->
+      <div class="flex flex-col gap-lg">
+        <h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg text-on-primary text-balance">Tell us about you</h1>
+
+        <!-- Name Pill Input -->
+        <label class="flex flex-col gap-xs">
+          <span class="font-label text-label-lg text-on-dark-muted" data-design-text-token="label-lg">Your name</span>
+          <input id="student-name" type="text" placeholder="Enter your name" class="w-full rounded-full border border-secondary/40 bg-surface-container px-lg py-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-accent focus:ring-2 focus:ring-accent focus:outline-none">
+        </label>
+
+        <!-- Level: 4 Selectable Cards -->
+        <div class="flex flex-col gap-sm">
+          <span class="font-label text-label-lg text-on-dark-muted">Study level</span>
+          <div id="level-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <button type="button" data-level="School" onclick="selectLevel(this)" class="level-card rounded-lg border border-secondary/40 bg-primary text-on-primary p-lg text-left transition-transform duration-micro ease-micro hover:-translate-y-0.5 flex items-center gap-md">
+              <span class="w-10 h-10 rounded-full bg-secondary text-on-secondary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">backpack</span>
+              </span>
+              <span class="font-headline text-title-md">School</span>
+            </button>
+
+            <button type="button" data-level="College" onclick="selectLevel(this)" aria-pressed="true" class="level-card rounded-lg border border-accent bg-accent text-on-accent p-lg text-left transition-transform duration-micro ease-micro hover:-translate-y-0.5 flex items-center gap-md">
+              <span class="w-10 h-10 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">school</span>
+              </span>
+              <span class="font-headline text-title-md">College</span>
+            </button>
+
+            <button type="button" data-level="University" onclick="selectLevel(this)" class="level-card rounded-lg border border-secondary/40 bg-primary text-on-primary p-lg text-left transition-transform duration-micro ease-micro hover:-translate-y-0.5 flex items-center gap-md">
+              <span class="w-10 h-10 rounded-full bg-secondary text-on-secondary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_balance</span>
+              </span>
+              <span class="font-headline text-title-md">University</span>
+            </button>
+
+            <button type="button" data-level="Competitive exam" onclick="selectLevel(this)" class="level-card rounded-lg border border-secondary/40 bg-primary text-on-primary p-lg text-left transition-transform duration-micro ease-micro hover:-translate-y-0.5 flex items-center gap-md">
+              <span class="w-10 h-10 rounded-full bg-secondary text-on-secondary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">workspace_premium</span>
+              </span>
+              <span class="font-headline text-title-md">Competitive exam</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <footer class="flex items-center justify-between gap-md pt-sm">
+        <a href="LoginSignup.html" class="inline-flex items-center justify-center rounded-full border border-secondary/40 text-on-primary px-xl py-sm font-label text-label-lg transition-colors duration-micro ease-micro hover:border-on-primary">
+          <span data-design-text-token="label-lg">Back</span>
+        </a>
+        <a href="OnboardingStep2.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center rounded-full bg-accent text-on-accent px-xl py-sm font-label text-label-lg transition-transform duration-micro ease-micro hover:-translate-y-0.5 active:scale-95">
+          <span data-design-text-token="label-lg">Next</span>
+        </a>
+      </footer>
+
+    </section>
+  </main>
+
+  <script>
+    function selectLevel(btn) {
+      var cards = document.querySelectorAll('.level-card');
+      cards.forEach(function (c) {
+        c.setAttribute('aria-pressed', 'false');
+        c.classList.remove('border-accent', 'bg-accent', 'text-on-accent');
+        c.classList.add('border-secondary/40', 'bg-primary', 'text-on-primary');
+        var iconBox = c.querySelector('span:first-child');
+        iconBox.classList.remove('bg-primary', 'text-on-primary');
+        iconBox.classList.add('bg-secondary', 'text-on-secondary');
+      });
+      btn.setAttribute('aria-pressed', 'true');
+      btn.classList.remove('border-secondary/40', 'bg-primary', 'text-on-primary');
+      btn.classList.add('border-accent', 'bg-accent', 'text-on-accent');
+      var activeIcon = btn.querySelector('span:first-child');
+      activeIcon.classList.remove('bg-secondary', 'text-on-secondary');
+      activeIcon.classList.add('bg-primary', 'text-on-primary');
+    }
+  </script>
+
+
+<script src="assets/proto.js"></script></body></html>

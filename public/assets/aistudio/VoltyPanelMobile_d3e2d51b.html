@@ -1,0 +1,275 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMind AI — VOLTY Assistant Panel (Mobile)</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.png">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2A2259',
+        'on-primary': '#FFFFFF',
+        'secondary': '#AB97FF',
+        'on-secondary': '#2A2259',
+        'accent': '#B8EE45',
+        'on-accent': '#2A2259',
+        'surface': '#F6F5FC',
+        'on-surface': '#2A2259',
+        'surface-container': '#FFFFFF',
+        'on-surface-container': '#2A2259',
+        'surface-variant': '#E2E2E9',
+        'on-surface-variant': '#5D5E64',
+        'on-dark-muted': '#C8BFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'urdu': ['"Noto Nastaliq Urdu"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'urdu-lg': ['22px', { lineHeight: '48px', letterSpacing: '0px', fontWeight: '400' }],
+        'urdu-md': ['18px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'micro': '200ms',
+        'standard': '350ms',
+        'entrance': '500ms',
+        'gentle': '600ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'standard': '0ms',
+        'entrance': '0ms',
+        'gentle': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'ease-out',
+        'standard': 'ease-out',
+        'entrance': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'gentle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&amp;family=Noto+Nastaliq+Urdu:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    @keyframes voltyThinkBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(-2deg); }
+    }
+    @keyframes sheetSlideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .volty-think { transform-box: fill-box; transform-origin: center; animation: voltyThinkBob 2.6s ease-out infinite; }
+    .sheet-enter { animation: sheetSlideUp 300ms ease-out both; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .volty-think, .sheet-enter { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+
+  <!-- Dimmed Mobile Level Play Screen Underneath -->
+  <div class="min-h-[884px] w-full mx-auto flex flex-col px-md py-md gap-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-xs">
+        <img src="assets/logo.png" alt="EduMind AI" class="w-8 h-8 rounded-sm object-cover">
+        <span class="font-headline text-title-md text-on-surface">EduMind <span class="text-secondary">AI</span></span>
+      </div>
+      <span class="w-9 h-9 rounded-full bg-primary text-on-primary font-headline text-label-lg inline-flex items-center justify-center" aria-label="User avatar"><span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span></span>
+    </header>
+
+    <div class="flex items-center gap-sm">
+      <span class="w-9 h-9 rounded-full bg-surface-container border border-surface-variant text-on-surface inline-flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+      </span>
+      <div class="flex-1 h-2.5 rounded-full bg-surface-variant overflow-hidden">
+        <div class="h-full rounded-full bg-accent" style="width: 0%;"></div>
+      </div>
+      <span class="font-headline text-label-lg text-on-surface tabular-nums">0 / 0</span>
+    </div>
+
+    <article class="bg-primary text-on-primary rounded-xl p-lg flex flex-col gap-sm">
+      <span class="font-label text-label-sm text-secondary">LEVEL 1</span>
+      <p class="font-headline text-headline-lg-mobile text-on-primary">No active question yet.</p>
+    </article>
+  </div>
+
+  <!-- Dimmed Backdrop -->
+  <div class="fixed inset-0 z-40 bg-primary/45" aria-hidden="true"></div>
+
+  <!-- Frame 2: Mobile Bottom Sheet (78% height) -->
+  <section aria-label="VOLTY AI Tutor" role="dialog" aria-modal="true" class="sheet-enter fixed inset-x-0 bottom-0 z-50 bg-surface-container rounded-t-xl border-t border-surface-variant shadow-xl flex flex-col" style="height: 78vh;">
+    <!-- Drag Handle -->
+    <div class="pt-sm pb-xs flex justify-center shrink-0">
+      <span class="w-10 h-1 rounded-full bg-surface-variant" aria-hidden="true"></span>
+    </div>
+
+    <!-- Header -->
+    <div class="px-md pb-sm border-b border-surface-variant flex flex-col gap-xs shrink-0">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm min-w-0">
+          <!-- VOLTY Think State -->
+          <div class="volty-think shrink-0" aria-label="VOLTY thinking">
+            <svg class="w-10 h-10" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+              <line x1="40" y1="15" x2="40" y2="9" stroke="#2A2259" stroke-width="2.5" stroke-linecap="round"></line>
+              <circle cx="40" cy="7" r="4" fill="#B8EE45" stroke="#2A2259" stroke-width="2"></circle>
+              <rect x="20" y="15" width="40" height="30" rx="10" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <rect x="25" y="21" width="30" height="18" rx="6" fill="#2A2259"></rect>
+              <ellipse cx="32.5" cy="27" rx="2.6" ry="3.4" fill="#B8EE45"></ellipse>
+              <ellipse cx="44.5" cy="27" rx="2.6" ry="3.4" fill="#B8EE45"></ellipse>
+              <path d="M35 34.5H43" stroke="#B8EE45" stroke-width="2" stroke-linecap="round"></path>
+              <rect x="27" y="47" width="26" height="20" rx="8" fill="#FFFFFF" stroke="#AB97FF" stroke-width="2.5"></rect>
+              <circle cx="40" cy="57" r="3.5" fill="#AB97FF"></circle>
+              <circle cx="24" cy="48" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+              <circle cx="61" cy="56" r="5" fill="#AB97FF" stroke="#2A2259" stroke-width="2"></circle>
+            </svg>
+          </div>
+          <h1 class="font-headline text-title-md text-on-surface truncate">VOLTY · AI Tutor</h1>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <span class="rounded-full bg-secondary/25 text-on-surface px-sm py-xs font-label text-label-sm tabular-nums">Hint 0/3</span>
+          <a href="LevelPlayBefore.html" aria-label="Close VOLTY panel" class="w-8 h-8 rounded-full border border-surface-variant bg-surface-container text-on-surface inline-flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Context Line -->
+      <p class="text-label-sm text-on-surface-variant">Your study session context will appear here.</p>
+    </div>
+
+    <!-- Chat Area -->
+    <div id="chat-feed" class="flex-1 overflow-y-auto px-md py-md flex flex-col items-center justify-center text-center gap-sm bg-surface/50">
+      <span class="w-10 h-10 rounded-full bg-secondary/20 text-primary inline-flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+      </span>
+      <p class="text-body-sm text-on-surface-variant max-w-xs">Ask VOLTY anything about your current topic.</p>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="px-md py-sm border-t border-surface-variant bg-surface-container flex flex-col gap-sm shrink-0">
+      <!-- Horizontally Scrolling Chips -->
+      <div class="no-scrollbar overflow-x-auto flex items-center gap-xs whitespace-nowrap" role="group" aria-label="Quick help options">
+        <button type="button" onclick="fillPrompt(&#39;Give me the next hint&#39;)" class="shrink-0 rounded-full border border-surface-variant bg-surface text-on-surface px-md py-xs font-label text-label-sm">Hint</button>
+        <button type="button" onclick="fillPrompt(&#39;Show step by step&#39;)" class="shrink-0 rounded-full border border-surface-variant bg-surface text-on-surface px-md py-xs font-label text-label-sm">Step by step</button>
+        <button type="button" onclick="fillPrompt(&#39;Explain in Urdu&#39;)" class="shrink-0 rounded-full border border-surface-variant bg-surface text-on-surface px-md py-xs font-label text-label-sm">Explain in Urdu</button>
+        <button type="button" onclick="fillPrompt(&#39;Show solution&#39;)" class="shrink-0 rounded-full border border-surface-variant bg-surface text-on-surface px-md py-xs font-label text-label-sm">Show solution</button>
+        <button type="button" onclick="fillPrompt(&#39;I don\&#39;t understand&#39;)" class="shrink-0 rounded-full border border-surface-variant bg-surface text-on-surface px-md py-xs font-label text-label-sm">I don&#39;t understand</button>
+      </div>
+
+      <!-- Input Row -->
+      <form onsubmit="sendVoltyMessage(event)" class="flex items-center gap-xs">
+        <button type="button" onclick="toggleLang(this)" aria-label="Toggle language between English and Urdu" class="shrink-0 rounded-full border border-surface-variant bg-surface text-on-surface px-sm py-sm font-label text-label-sm">
+          EN / اردو
+        </button>
+
+        <button type="button" aria-label="Voice input" class="w-9 h-9 rounded-full border border-surface-variant bg-surface text-on-surface inline-flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">mic</span>
+        </button>
+
+        <input id="volty-input" type="text" placeholder="Ask VOLTY..." aria-label="Ask VOLTY" class="flex-1 min-w-0 rounded-full border border-surface-variant bg-surface px-md py-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-secondary/40 focus:outline-none">
+
+        <button type="button" aria-label="Read aloud" class="w-9 h-9 rounded-full border border-surface-variant bg-surface text-on-surface inline-flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">volume_up</span>
+        </button>
+
+        <button type="submit" aria-label="Send message" class="w-9 h-9 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_upward</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    function fillPrompt(text) {
+      var input = document.getElementById('volty-input');
+      if (input) {
+        input.value = text;
+        input.focus();
+      }
+    }
+    function toggleLang(btn) {
+      var isUrdu = btn.getAttribute('data-lang') === 'ur';
+      btn.setAttribute('data-lang', isUrdu ? 'en' : 'ur');
+      btn.classList.toggle('bg-secondary', !isUrdu);
+      btn.classList.toggle('text-on-secondary', !isUrdu);
+    }
+    function sendVoltyMessage(e) {
+      e.preventDefault();
+      var input = document.getElementById('volty-input');
+      var feed = document.getElementById('chat-feed');
+      if (!input || !feed || !input.value.trim()) return;
+      var msg = document.createElement('div');
+      msg.className = 'flex justify-end';
+      msg.innerHTML = '<div class="max-w-[85%] rounded-xl rounded-tr-sm bg-primary text-on-primary px-md py-sm"><p class="text-body-sm text-on-primary"></p></div>';
+      msg.querySelector('p').textContent = input.value.trim();
+      feed.appendChild(msg);
+      input.value = '';
+      feed.scrollTop = feed.scrollHeight;
+    }
+  </script>
+
+
+
+<script src="assets/proto.js"></script></body></html>
