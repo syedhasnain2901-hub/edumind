@@ -5,6 +5,23 @@
 [build.environment]
   NODE_VERSION = "22"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# 1. Forward all API calls to Netlify Serverless Function
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+# 2. Forward direct health checks
+[[redirects]]
+  from = "/health"
+  to = "/.netlify/functions/api/health"
+  status = 200
+
+# 3. SPA fallback to index.html for all frontend routes
 [[redirects]]
   from = "/*"
   to = "/index.html"

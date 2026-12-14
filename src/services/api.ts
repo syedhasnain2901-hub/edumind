@@ -43,6 +43,8 @@ function mapStatusToErrorCode(status: number, serverCode?: string): ErrorCode {
   return 'UNKNOWN_ERROR';
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
@@ -51,6 +53,11 @@ export async function apiFetch<T>(
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     throw new ApiClientError(buildAppError('E-NET-001', language));
   }
+
+  const targetUrl =
+    path.startsWith('http://') || path.startsWith('https://')
+      ? path
+      : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 
   const headers = new Headers(options.headers || {});
   if (!headers.has('Content-Type') && options.body && !(options.body instanceof ArrayBuffer) && !(options.body instanceof Uint8Array)) {
@@ -69,7 +76,7 @@ export async function apiFetch<T>(
   for (let attempt = 1; attempt <= maxNetworkAttempts; attempt++) {
     let response: Response;
     try {
-      response = await fetch(path, {
+      response = await fetch(targetUrl, {
         ...options,
         headers,
       });
@@ -97,14 +104,27 @@ export async function apiFetch<T>(
     }
 
     const text = await response.text();
+    const isHtml = text.trim().startsWith('<') || text.includes('<!DOCTYPE') || text.includes('<html');
     let parsed: (ServerErrorShape & T) | null = null;
-    try {
-      parsed = text ? (JSON.parse(text) as ServerErrorShape & T) : null;
-    } catch {
-      parsed = null;
+    if (!isHtml) {
+      try {
+        parsed = text ? (JSON.parse(text) as ServerErrorShape & T) : null;
+      } catch {
+        parsed = null;
+      }
     }
 
-    if (!response.ok || (parsed && parsed.ok === false)) {
+    if (isHtml || !response.ok || (parsed && parsed.ok === false)) {
+      if (isHtml) {
+        throw new ApiClientError(
+          buildAppError(
+            'E-SERVER-001',
+            language,
+            'The backend API server could not be reached. Ensure the server is running and GEMINI_API_KEY is configured.',
+            typeof window !== 'undefined' ? window.location.pathname : '/',
+          ),
+        );
+      }
       const code = mapStatusToErrorCode(response.status, parsed?.error?.code);
       const info = buildAppError(
         code,

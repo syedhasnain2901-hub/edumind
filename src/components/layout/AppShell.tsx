@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAppStore } from '../../store/AppStoreContext';
@@ -254,7 +255,14 @@ export function AppShell({ children, hideVolty = false }: AppShellProps) {
           </div>
         </header>
 
-        <main className="flex-1 px-md sm:px-xl py-md flex flex-col gap-xl">{children}</main>
+        <motion.main
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          className="flex-1 px-md sm:px-xl py-md flex flex-col gap-xl"
+        >
+          {children}
+        </motion.main>
       </div>
 
       {/* Mobile Bottom Navigation */}
