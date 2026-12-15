@@ -11,7 +11,11 @@ import {
 export const materialsRouter = Router();
 
 const rawFileParser = express.raw({
-  type: 'application/octet-stream',
+  type: [
+    'application/octet-stream',
+    'application/pdf',
+    'multipart/form-data',
+  ],
   limit: '21mb',
 });
 
@@ -50,6 +54,58 @@ function parseHeaderFileName(req: AuthenticatedRequest): string {
   }
 }
 
+function extractBinaryPayload(req: AuthenticatedRequest): { buffer: Buffer; fileName?: string } {
+  const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
+
+  if (contentType.includes('multipart/form-data') && body.length > 0) {
+    const boundaryMatch = req.headers['content-type']?.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
+    const boundary = boundaryMatch ? (boundaryMatch[1] || boundaryMatch[2])?.trim() : null;
+    if (boundary) {
+      const boundaryBuf = Buffer.from(`--${boundary}`);
+      const headerEndCrlf = Buffer.from('\r\n\r\n');
+      const headerEndLf = Buffer.from('\n\n');
+
+      const startIdx = body.indexOf(boundaryBuf);
+      if (startIdx !== -1) {
+        let contentStart = -1;
+        let headersEnd = body.indexOf(headerEndCrlf, startIdx);
+        let headerLength = 4;
+        if (headersEnd !== -1) {
+          contentStart = headersEnd + headerLength;
+        } else {
+          headersEnd = body.indexOf(headerEndLf, startIdx);
+          headerLength = 2;
+          if (headersEnd !== -1) {
+            contentStart = headersEnd + headerLength;
+          }
+        }
+
+        if (contentStart !== -1) {
+          const partHeaderStr = body.subarray(startIdx, headersEnd).toString('utf-8');
+          const fileNameMatch = partHeaderStr.match(/filename=(?:"([^"]+)"|([^\s;]+))/i);
+          const extractedFileName = fileNameMatch ? (fileNameMatch[1] || fileNameMatch[2])?.replace(/"/g, '') : undefined;
+
+          const nextBoundaryIdx = body.indexOf(boundaryBuf, contentStart);
+          let contentEnd = nextBoundaryIdx !== -1 ? nextBoundaryIdx : body.length;
+          if (contentEnd >= contentStart + 2 && body[contentEnd - 2] === 13 && body[contentEnd - 1] === 10) {
+            contentEnd -= 2;
+          } else if (contentEnd >= contentStart + 1 && body[contentEnd - 1] === 10) {
+            contentEnd -= 1;
+          }
+
+          return {
+            buffer: body.subarray(contentStart, contentEnd),
+            fileName: extractedFileName,
+          };
+        }
+      }
+    }
+  }
+
+  return { buffer: body };
+}
+
 // Step 1 pre-AI validation: type, size <= 20 MB, encryption check, page count <= 100, SHA-256 hash
 materialsRouter.post(
   '/inspect',
@@ -57,8 +113,8 @@ materialsRouter.post(
   rawFileParser,
   async (req: AuthenticatedRequest, res) => {
     try {
-      const fileName = parseHeaderFileName(req);
-      const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      const { buffer, fileName: multipartFileName } = extractBinaryPayload(req);
+      const fileName = parseHeaderFileName(req) || multipartFileName || 'document.pdf';
       const data = await inspectDocumentBuffer(buffer, fileName);
       res.json({ ok: true, data });
     } catch (err) {
@@ -75,7 +131,8 @@ materialsRouter.post(
   rawFileParser,
   async (req: AuthenticatedRequest, res) => {
     try {
-      const fileName = parseHeaderFileName(req);
+      const { buffer, fileName: multipartFileName } = extractBinaryPayload(req);
+      const fileName = parseHeaderFileName(req) || multipartFileName || 'document.pdf';
       const startPage = Number(req.headers['x-start-page'] || req.query.startPage || 1);
       const endPage = Number(req.headers['x-end-page'] || req.query.endPage || startPage);
       const alreadySliced =
@@ -97,7 +154,6 @@ materialsRouter.post(
         );
       }
 
-      const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       if (buffer.length === 0) {
         throw new AiServiceError(
           'E-UPLOAD-004',

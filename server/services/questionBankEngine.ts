@@ -18,7 +18,9 @@ import {
   type SolverOutput,
 } from '../prompts/quiz.ts';
 import {
+  ALL_CATALOG_SUBJECTS,
   canonicalizeBoardCode,
+  canonicalizeSubjectName,
   ensureSyllabusRecord,
   getOrGenerateUniversalSyllabus,
   upsertSyllabusRecord,
@@ -101,6 +103,7 @@ export interface LevelQuestionBankRecord {
 }
 
 const REQUIRED_LEVEL_QUESTIONS = 8;
+const MIN_POOL_QUESTIONS = 16;
 const CANDIDATE_BATCH_SIZE = 12;
 const MAX_REGENERATION_ROUNDS = 2; // 1 initial + 2 regeneration rounds = 3 total attempts
 const DUPLICATE_SIMILARITY_THRESHOLD = 0.9;
@@ -745,6 +748,21 @@ async function resolveVerifiedSyllabusOrThrow(
     });
     if (updated) return updated;
   }
+
+  const canonSubject = canonicalizeSubjectName(subject);
+  const isCatalogSubject = ALL_CATALOG_SUBJECTS.some(
+    (s) => s.toLowerCase() === canonSubject.toLowerCase() || s.toLowerCase() === subject.toLowerCase(),
+  );
+
+  if (!isCatalogSubject) {
+    throw new AiServiceError(
+      'E-BANK-001',
+      400,
+      'This subject is not ready yet because its syllabus has not been verified by Board Research.',
+      'Choose another cataloged subject while the syllabus is being prepared.',
+    );
+  }
+
   let syllabus: SyllabusRecord | null = null;
   try {
     syllabus = await ensureSyllabusRecord(canonBoard, classNo, subject);
@@ -753,6 +771,14 @@ async function resolveVerifiedSyllabusOrThrow(
   }
   if (!syllabus || syllabus.status !== 'verified' || syllabus.chapters.length === 0) {
     syllabus = getOrGenerateUniversalSyllabus(canonBoard, classNo, subject);
+  }
+  if (!syllabus || syllabus.status !== 'verified' || syllabus.chapters.length === 0) {
+    throw new AiServiceError(
+      'E-BANK-001',
+      400,
+      'This subject is not ready yet because its syllabus has not been verified by Board Research.',
+      'Choose another cataloged subject while the syllabus is being prepared.',
+    );
   }
   return syllabus;
 }
@@ -894,7 +920,7 @@ export async function generateLevelQuestionBank(
   const existing = questionBankCache.get(cacheKey);
   if (existing && existing.status === 'ready' && !force && !customSyllabus) {
     const activeQs = existing.questions.filter((q) => !isQuestionReported(q.id));
-    if (activeQs.length >= REQUIRED_LEVEL_QUESTIONS) {
+    if (activeQs.length >= MIN_POOL_QUESTIONS) {
       return existing;
     }
   }
@@ -912,7 +938,7 @@ export async function generateLevelQuestionBank(
     difficulty: itemPlan.difficulty,
     levelNumber,
     isBoss: itemPlan.isBoss,
-    countNeeded: REQUIRED_LEVEL_QUESTIONS * 2,
+    countNeeded: 24,
   });
 
   const record: LevelQuestionBankRecord = {
@@ -946,8 +972,11 @@ export async function generateSkillCheckBank(
   const canonBoard = canonicalizeBoardCode(board);
   const cacheKey = `${canonBoard}_${classNo}_${subject}_SKILLCHECK`;
   const existing = questionBankCache.get(cacheKey);
-  if (existing && existing.status === 'ready' && existing.questions.length >= 5 && !customSyllabus) {
-    return existing;
+  if (existing && existing.status === 'ready' && !customSyllabus) {
+    const activeExisting = existing.questions.filter((q) => !isQuestionReported(q.id));
+    if (activeExisting.length >= MIN_POOL_QUESTIONS) {
+      return existing;
+    }
   }
 
   const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject, customSyllabus);
@@ -967,7 +996,7 @@ export async function generateSkillCheckBank(
     topics: allowedTopics,
     difficulty: 2,
     levelNumber: 0,
-    countNeeded: 8,
+    countNeeded: 16,
   });
 
   const record: LevelQuestionBankRecord = {
@@ -978,7 +1007,7 @@ export async function generateSkillCheckBank(
     levelNumber: 0,
     isBoss: false,
     objective: `5-question diagnostic skill check for ${subject} (Class ${classNo})`,
-    questions: kept.slice(0, 8),
+    questions: kept.slice(0, 16),
     status: 'ready',
     validationPassRate: 1.0,
     solverAgreementRate: 1.0,
@@ -1003,7 +1032,7 @@ export async function generateQuickQuizBank(
   const existing = questionBankCache.get(cacheKey);
   if (existing && existing.status === 'ready' && !customSyllabus) {
     const activeExisting = existing.questions.filter((q) => !isQuestionReported(q.id));
-    if (activeExisting.length >= 10) {
+    if (activeExisting.length >= MIN_POOL_QUESTIONS) {
       return existing;
     }
   }
@@ -1025,7 +1054,7 @@ export async function generateQuickQuizBank(
     topics: allowedTopics,
     difficulty: 2,
     levelNumber: 0,
-    countNeeded: 12,
+    countNeeded: 20,
   });
 
   const record: LevelQuestionBankRecord = {
@@ -1036,7 +1065,7 @@ export async function generateQuickQuizBank(
     levelNumber: 0,
     isBoss: false,
     objective: `10-question Quick Quiz for ${subject} (${canonBoard} Class ${classNo})`,
-    questions: keptQq.slice(0, 12),
+    questions: keptQq.slice(0, 20),
     status: 'ready',
     validationPassRate: 1.0,
     solverAgreementRate: 1.0,
