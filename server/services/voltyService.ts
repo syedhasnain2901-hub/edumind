@@ -65,7 +65,7 @@ export async function runVoltyStudy(
         ? Math.max(...chunkScores)
         : null;
 
-  const studyFloor = Math.min(SERVER_CONFIG.MIN_RETRIEVAL_SIMILARITY, 0.30);
+  const studyFloor = SERVER_CONFIG.MIN_RETRIEVAL_SIMILARITY;
   if (
     limitedChunks.length === 0 ||
     (topScore !== null && topScore < studyFloor)
