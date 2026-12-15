@@ -9,8 +9,8 @@ import {
   getAllSyllabusRecords,
   getOrGenerateUniversalSyllabus,
   getResearchQueue,
-  getSyllabusRecord,
   processNextQueueItem,
+  researchBatchSyllabi,
   researchBoardSyllabus,
 } from '../services/boardResearchService.ts';
 
@@ -111,8 +111,16 @@ researchRouter.get('/syllabus', async (req, res) => {
 });
 
 // 3. Get all syllabus records in catalog (admin / diagnostic overview)
-researchRouter.get('/catalog', (_req, res) => {
-  const catalog = getAllSyllabusRecords();
+researchRouter.get('/catalog', (req, res) => {
+  const boardFilter = typeof req.query.board === 'string' ? req.query.board.trim() : '';
+  const gradeFilter = req.query.grade || req.query.class ? Number(req.query.grade ?? req.query.class) : 0;
+  let catalog = getAllSyllabusRecords();
+  if (boardFilter) {
+    catalog = catalog.filter((c) => c.board === boardFilter || c.boardCode === boardFilter);
+  }
+  if (gradeFilter >= 6 && gradeFilter <= 12) {
+    catalog = catalog.filter((c) => c.class === gradeFilter);
+  }
   res.json({
     ok: true,
     catalog,
@@ -227,6 +235,36 @@ researchRouter.post(
         ok: true,
         processed,
         queue: getResearchQueue(),
+      });
+    } catch (err) {
+      handleResearchError(res, err);
+    }
+  },
+);
+
+// 8. Admin-only: Batch research all or selected boards/classes/subjects (with live Search Grounding + catalog fallback)
+researchRouter.post(
+  '/batch',
+  verifyFirebaseToken,
+  requireAdmin,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { boards, grades, subjects, useLiveGrounding, force } = req.body || {};
+      const result = await researchBatchSyllabi({
+        boards: Array.isArray(boards) ? boards.map(String) : undefined,
+        grades: Array.isArray(grades) ? grades.map(Number) : undefined,
+        subjects: Array.isArray(subjects) ? subjects.map(String) : undefined,
+        useLiveGrounding: Boolean(useLiveGrounding),
+        force: Boolean(force),
+      });
+
+      res.json({
+        ok: true,
+        count: result.records.length,
+        liveGroundedCount: result.liveGroundedCount,
+        catalogBackedCount: result.catalogBackedCount,
+        records: result.records,
+        timestamp: new Date().toISOString(),
       });
     } catch (err) {
       handleResearchError(res, err);

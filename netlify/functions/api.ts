@@ -3,4 +3,6 @@ import { createExpressApp } from '../../server/app.ts';
 
 const app = createExpressApp();
 
-export const handler = serverless(app);
+export const handler = serverless(app, {
+  binary: ['application/octet-stream', 'application/pdf'],
+});

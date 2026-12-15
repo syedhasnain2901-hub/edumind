@@ -72,6 +72,8 @@ interface ProcessRangeResponseData {
 }
 
 const BATCH_SIZE_PAGES = 5;
+const NETLIFY_SAFE_BYTES = 4 * 1024 * 1024;
+const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 
 function getExtFileType(fileName: string): MaterialFileType | null {
   const lower = fileName.trim().toLowerCase();
@@ -148,11 +150,16 @@ async function callBinaryMaterialApi<T>(
   }
   const token = await user.getIdToken();
 
+  const targetUrl =
+    url.startsWith('http://') || url.startsWith('https://')
+      ? url
+      : `${API_BASE_URL}${url.startsWith('/') ? url : `/${url}`}`;
+
   let response: Response;
   try {
     const bodyCopy = new Uint8Array(bytes.byteLength);
     bodyCopy.set(bytes);
-    response = await fetch(url, {
+    response = await fetch(targetUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/octet-stream',
@@ -172,6 +179,17 @@ async function callBinaryMaterialApi<T>(
   }
 
   const text = await response.text();
+  const isHtml = text.trim().startsWith('<') || text.includes('<!DOCTYPE') || text.includes('<html');
+  if (isHtml) {
+    throw new ApiClientError(
+      buildAppError(
+        'E-SERVER-001',
+        language,
+        'The backend API server could not be reached for document processing.',
+        typeof window !== 'undefined' ? window.location.pathname : '/notes',
+      ),
+    );
+  }
   let parsed: BinaryApiResponse | null = null;
   try {
     parsed = text ? (JSON.parse(text) as BinaryApiResponse) : null;
@@ -264,13 +282,55 @@ export async function uploadAndIndexMaterial(params: {
     chunkCount: targetResume?.chunkCount || 0,
   });
 
-  // Server pre-AI inspection (verifies magic bytes, encryption E-UPLOAD-003, page count <= 100 E-UPLOAD-002)
-  const inspected = await callBinaryMaterialApi<InspectResponseData>(
-    '/api/materials/inspect',
-    fileBytes,
-    { 'x-file-name': encodeURIComponent(file.name) },
-    language,
-  );
+  // Pre-AI inspection: if file <= 4 MB use server inspect; for larger PDF/TXT inspect client-side so Netlify 6 MB limit is never hit
+  let inspected: InspectResponseData;
+  if (fileBytes.length <= NETLIFY_SAFE_BYTES) {
+    inspected = await callBinaryMaterialApi<InspectResponseData>(
+      '/api/materials/inspect',
+      fileBytes,
+      { 'x-file-name': encodeURIComponent(file.name) },
+      language,
+    );
+  } else if (extType === 'pdf') {
+    let totalPages = 0;
+    try {
+      const docCheck = await PDFDocument.load(fileBytes, { ignoreEncryption: true });
+      if (docCheck.isEncrypted) {
+        throw new ApiClientError(buildAppError('E-UPLOAD-003', language));
+      }
+      totalPages = docCheck.getPageCount();
+    } catch (err) {
+      if (err instanceof ApiClientError) throw err;
+      throw new ApiClientError(buildAppError('E-UPLOAD-004', language));
+    }
+    if (totalPages < 1) {
+      throw new ApiClientError(buildAppError('E-UPLOAD-004', language));
+    }
+    inspected = {
+      fileType: 'pdf',
+      totalPages,
+      fileHash,
+      fileSizeBytes: fileBytes.length,
+    };
+  } else if (extType === 'txt') {
+    const decoded = new TextDecoder('utf-8', { fatal: false }).decode(fileBytes).trim();
+    if (!decoded) {
+      throw new ApiClientError(buildAppError('E-UPLOAD-004', language));
+    }
+    inspected = {
+      fileType: 'txt',
+      totalPages: Math.max(1, Math.ceil(decoded.length / 2200)),
+      fileHash,
+      fileSizeBytes: fileBytes.length,
+    };
+  } else {
+    inspected = await callBinaryMaterialApi<InspectResponseData>(
+      '/api/materials/inspect',
+      fileBytes,
+      { 'x-file-name': encodeURIComponent(file.name) },
+      language,
+    );
+  }
 
   if (inspected.totalPages > MAX_PAGES) {
     throw new ApiClientError(buildAppError('E-UPLOAD-002', language));
@@ -331,7 +391,7 @@ export async function uploadAndIndexMaterial(params: {
 
   try {
     while (nextPage <= totalPages) {
-      const endPage = Math.min(totalPages, nextPage + BATCH_SIZE_PAGES - 1);
+      let endPage = Math.min(totalPages, nextPage + BATCH_SIZE_PAGES - 1);
 
       onProgress({
         materialId,
@@ -346,12 +406,18 @@ export async function uploadAndIndexMaterial(params: {
       let payloadBytes: Uint8Array = fileBytes;
       let alreadySliced = false;
       if (loadedPdf) {
-        const subPdf = await PDFDocument.create();
-        const indices = Array.from({ length: endPage - nextPage + 1 }, (_, i) => nextPage - 1 + i);
-        const copied = await subPdf.copyPages(loadedPdf, indices);
-        copied.forEach((p) => subPdf.addPage(p));
-        payloadBytes = await subPdf.save();
-        alreadySliced = true;
+        while (true) {
+          const subPdf = await PDFDocument.create();
+          const indices = Array.from({ length: endPage - nextPage + 1 }, (_, i) => nextPage - 1 + i);
+          const copied = await subPdf.copyPages(loadedPdf, indices);
+          copied.forEach((p) => subPdf.addPage(p));
+          payloadBytes = await subPdf.save();
+          alreadySliced = true;
+          if (payloadBytes.length <= NETLIFY_SAFE_BYTES || endPage === nextPage) {
+            break;
+          }
+          endPage = Math.max(nextPage, nextPage + Math.floor((endPage - nextPage) / 2));
+        }
       }
 
       const rangeRes = await callBinaryMaterialApi<ProcessRangeResponseData>(

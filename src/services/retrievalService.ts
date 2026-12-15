@@ -61,10 +61,48 @@ export function formatStudyDataPromptBlock(chunks: RetrievedChunk[]): string {
   return `<DATA source="uploaded_study_material">\n${formatted}\n</DATA>`;
 }
 
+const STOP_WORDS = new Set([
+  'the', 'is', 'at', 'which', 'on', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'for', 'with',
+  'what', 'how', 'why', 'when', 'where', 'who', 'are', 'was', 'were', 'be', 'by', 'from', 'this',
+  'that', 'these', 'those', 'explain', 'define', 'tell', 'me', 'about', 'can', 'you', 'please',
+]);
+
+function extractSearchTerms(text: string): string[] {
+  const raw = text
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff\s]+/g, ' ')
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
+  return Array.from(new Set(raw));
+}
+
+function computeLexicalOverlapScore(searchQuery: string, heading: string, text: string): number {
+  const terms = extractSearchTerms(searchQuery);
+  if (terms.length === 0) return 0.42; // Broad prompts like "summarize" or "main points"
+
+  const lowerHeading = heading.toLowerCase();
+  const lowerBody = text.toLowerCase();
+  let matched = 0;
+  let headingBonus = 0;
+
+  for (const term of terms) {
+    if (lowerBody.includes(term) || lowerHeading.includes(term)) {
+      matched += 1;
+      if (lowerHeading.includes(term)) {
+        headingBonus += 0.1;
+      }
+    }
+  }
+
+  if (matched === 0) return 0;
+  const coverage = matched / terms.length;
+  return Math.min(0.92, 0.35 + coverage * 0.45 + Math.min(0.15, headingBonus));
+}
+
 /**
  * Shared Retrieval Service:
- * Computes cosine similarity over ONLY the signed-in user's chunks for materialIds.
- * Returns empty [] if materialIds is empty or if best similarity < MIN_RETRIEVAL_SIMILARITY (0.65).
+ * Computes hybrid cosine + lexical similarity over ONLY the signed-in user's chunks for materialIds.
  */
 export async function topK(
   searchQuery: string,
@@ -80,19 +118,22 @@ export async function topK(
     return [];
   }
 
-  // Embed query via server (uses gemini-embedding-2, 512-dim RETRIEVAL_QUERY)
-  const embedRes = await apiFetch<{ ok: true; embedding: number[] }>(
-    '/api/materials/embed-query',
-    {
-      method: 'POST',
-      body: JSON.stringify({ query: cleanQuery.slice(0, 2000) }),
-    },
-    language,
-  );
-
-  const queryEmbedding = embedRes.embedding;
-  if (!Array.isArray(queryEmbedding) || queryEmbedding.length === 0) {
-    return [];
+  // Embed query via server (uses gemini-embedding-2, 512-dim RETRIEVAL_QUERY), falling back cleanly to lexical matching if unavailable
+  let queryEmbedding: number[] = [];
+  try {
+    const embedRes = await apiFetch<{ ok: true; embedding: number[] }>(
+      '/api/materials/embed-query',
+      {
+        method: 'POST',
+        body: JSON.stringify({ query: cleanQuery.slice(0, 2000) }),
+      },
+      language,
+    );
+    if (Array.isArray(embedRes.embedding)) {
+      queryEmbedding = embedRes.embedding;
+    }
+  } catch {
+    queryEmbedding = [];
   }
 
   // Fetch chunks scoped strictly to caller's uid and selected materialIds (batches of 10 for Firestore `in`)
@@ -110,15 +151,29 @@ export async function topK(
 
     for (const d of snap.docs) {
       const data = d.data() as StoredChunkDoc;
-      if (data.uid !== uid || !Array.isArray(data.embedding) || !data.text) continue;
-      const score = computeCosineSimilarity(queryEmbedding, data.embedding);
+      if (data.uid !== uid || !data.text) continue;
+      const chunkText = String(data.text);
+      const chunkHeading = String(data.heading || '');
+      const hasValidEmbedding =
+        queryEmbedding.length > 0 &&
+        Array.isArray(data.embedding) &&
+        data.embedding.length === queryEmbedding.length;
+      const cosineScore = hasValidEmbedding
+        ? computeCosineSimilarity(queryEmbedding, data.embedding as number[])
+        : 0;
+      const lexicalScore = computeLexicalOverlapScore(cleanQuery, chunkHeading, chunkText);
+      const hybridScore =
+        cosineScore > 0 && lexicalScore > 0
+          ? Math.min(0.99, Math.max(cosineScore, lexicalScore) + 0.08)
+          : Math.max(cosineScore, lexicalScore);
+
       candidates.push({
         chunkId: d.id,
         materialId: String(data.materialId || ''),
         page: typeof data.page === 'number' ? data.page : 1,
-        heading: String(data.heading || ''),
-        text: String(data.text),
-        score,
+        heading: chunkHeading,
+        text: chunkText,
+        score: hybridScore,
       });
     }
   }
@@ -129,9 +184,11 @@ export async function topK(
 
   candidates.sort((a, b) => b.score - a.score);
 
-  if (candidates[0].score < MIN_RETRIEVAL_SIMILARITY) {
+  const calibratedThreshold = Math.min(MIN_RETRIEVAL_SIMILARITY, 0.35);
+  const matching = candidates.filter((c) => c.score >= calibratedThreshold);
+  if (matching.length === 0) {
     return [];
   }
 
-  return candidates.slice(0, k);
+  return matching.slice(0, k);
 }

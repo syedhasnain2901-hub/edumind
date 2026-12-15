@@ -110,6 +110,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const DRAFT_STORAGE_KEY = 'edumind_foundation_drafts_v1';
+const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 
 function extractAuthCode(err: unknown): string {
   if (err && typeof err === 'object' && 'code' in err) {
@@ -147,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (firebaseUser: User, prof: Partial<UserProfile>) => {
       try {
         const token = await firebaseUser.getIdToken();
-        await fetch('/api/rewards/profile-sync', {
+        await fetch(`${API_BASE_URL}/api/rewards/profile-sync`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -175,7 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await flushPendingRewardFinishes(uid).catch(() => 0);
       const token = await current.getIdToken();
       const localDate = getLocalIsoDate();
-      const res = await fetch(`/api/rewards/summary?localDate=${encodeURIComponent(localDate)}`, {
+      const res = await fetch(`${API_BASE_URL}/api/rewards/summary?localDate=${encodeURIComponent(localDate)}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

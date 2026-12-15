@@ -536,11 +536,19 @@ async function readPdfBatchPages(
     },
   ];
 
-  const batchResult = await callGeminiMultimodalJson<RawGeminiPageBatch>(
-    parts,
-    MATERIAL_READ_PROMPT.systemInstruction,
-    MATERIAL_READ_PROMPT.responseSchema,
-  );
+  let batchResult: RawGeminiPageBatch = { pages: [] };
+  try {
+    batchResult = await callGeminiMultimodalJson<RawGeminiPageBatch>(
+      parts,
+      MATERIAL_READ_PROMPT.systemInstruction,
+      MATERIAL_READ_PROMPT.responseSchema,
+    );
+  } catch (err) {
+    if (err instanceof AiServiceError && err.code === 'AI_KEY_MISSING') {
+      throw err;
+    }
+    console.warn('[MaterialProcessor] Batch PDF extraction fell back to single-page OCR:', err);
+  }
 
   const byRelPage = new Map<number, { heading: string; text: string }>();
   for (const item of batchResult.pages || []) {
@@ -602,11 +610,8 @@ async function readPdfBatchPages(
           });
           continue;
         }
-      } catch (err) {
-        // Re-throw network/API errors so resumability (E-UPLOAD-006) triggers rather than silently dropping pages
-        if (err instanceof AiServiceError && (err.code === 'AI_KEY_MISSING' || err.code === 'AI_TIMEOUT')) {
-          throw err;
-        }
+      } catch {
+        // Fall back gracefully on upstream AI errors without halting upload
       }
 
       if (initial.text.length >= 10) {
@@ -714,11 +719,19 @@ async function readDocxBatchPages(
     }
   }
 
-  const res = await callGeminiMultimodalJson<RawGeminiPageBatch>(
-    parts,
-    MATERIAL_READ_PROMPT.systemInstruction,
-    MATERIAL_READ_PROMPT.responseSchema,
-  );
+  let res: RawGeminiPageBatch = { pages: [] };
+  try {
+    res = await callGeminiMultimodalJson<RawGeminiPageBatch>(
+      parts,
+      MATERIAL_READ_PROMPT.systemInstruction,
+      MATERIAL_READ_PROMPT.responseSchema,
+    );
+  } catch (err) {
+    if (err instanceof AiServiceError && err.code === 'AI_KEY_MISSING') {
+      throw err;
+    }
+    console.warn('[MaterialProcessor] DOCX AI formatting fell back to extracted OOXML text:', err);
+  }
 
   const byPage = new Map<number, { heading: string; text: string }>();
   for (const item of res.pages || []) {
@@ -735,10 +748,11 @@ async function readDocxBatchPages(
   for (const sp of slicePages) {
     const extracted = byPage.get(sp.pageNumber);
     const text = (extracted?.text || sp.rawText).trim();
-    const heading = extracted?.heading || `Section ${sp.pageNumber}`;
+    const firstLine = text.split('\n').map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 120);
+    const heading = extracted?.heading || firstLine || `Section ${sp.pageNumber}`;
     results.push({
       pageNumber: sp.pageNumber,
-      heading,
+      heading: heading.slice(0, 160),
       text,
       unreadable: text.length < 10,
     });
@@ -811,11 +825,19 @@ async function readPptxBatchSlides(
     }
   }
 
-  const res = await callGeminiMultimodalJson<RawGeminiPageBatch>(
-    parts,
-    MATERIAL_READ_PROMPT.systemInstruction,
-    MATERIAL_READ_PROMPT.responseSchema,
-  );
+  let res: RawGeminiPageBatch = { pages: [] };
+  try {
+    res = await callGeminiMultimodalJson<RawGeminiPageBatch>(
+      parts,
+      MATERIAL_READ_PROMPT.systemInstruction,
+      MATERIAL_READ_PROMPT.responseSchema,
+    );
+  } catch (err) {
+    if (err instanceof AiServiceError && err.code === 'AI_KEY_MISSING') {
+      throw err;
+    }
+    console.warn('[MaterialProcessor] PPTX AI extraction fell back to XML slide text:', err);
+  }
 
   const byPage = new Map<number, { heading: string; text: string }>();
   for (const item of res.pages || []) {
@@ -832,7 +854,8 @@ async function readPptxBatchSlides(
   for (const sl of rawSlides) {
     const extracted = byPage.get(sl.pageNumber);
     let text = (extracted?.text || sl.rawText).trim();
-    let heading = extracted?.heading || `Slide ${sl.pageNumber}`;
+    const firstLine = text.split('\n').map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 120);
+    let heading = extracted?.heading || firstLine || `Slide ${sl.pageNumber}`;
 
     // If < 50 chars and slide has images, run dedicated single-slide vision OCR
     if (text.length < 50 && sl.imagePaths.length > 0) {
@@ -885,17 +908,25 @@ async function readTxtBatchPages(
     slicePages.push({ pageNumber: p, rawText: virtualPages[p - 1] || '' });
   }
 
-  const res = await callGeminiMultimodalJson<RawGeminiPageBatch>(
-    [
-      {
-        text: `<TEXT_PAGES>\n${slicePages
-          .map((sp) => `--- PAGE ${sp.pageNumber} ---\n${sp.rawText}`)
-          .join('\n\n')}\n</TEXT_PAGES>\nIdentify the heading for each page and preserve the text (including Urdu script and any tables) verbatim for pages ${startPage} to ${endPage}.`,
-      },
-    ],
-    MATERIAL_READ_PROMPT.systemInstruction,
-    MATERIAL_READ_PROMPT.responseSchema,
-  );
+  let res: RawGeminiPageBatch = { pages: [] };
+  try {
+    res = await callGeminiMultimodalJson<RawGeminiPageBatch>(
+      [
+        {
+          text: `<TEXT_PAGES>\n${slicePages
+            .map((sp) => `--- PAGE ${sp.pageNumber} ---\n${sp.rawText}`)
+            .join('\n\n')}\n</TEXT_PAGES>\nIdentify the heading for each page and preserve the text (including Urdu script and any tables) verbatim for pages ${startPage} to ${endPage}.`,
+        },
+      ],
+      MATERIAL_READ_PROMPT.systemInstruction,
+      MATERIAL_READ_PROMPT.responseSchema,
+    );
+  } catch (err) {
+    if (err instanceof AiServiceError && err.code === 'AI_KEY_MISSING') {
+      throw err;
+    }
+    console.warn('[MaterialProcessor] TXT AI heading call fell back to UTF-8 text:', err);
+  }
 
   const byPage = new Map<number, { heading: string; text: string }>();
   for (const item of res.pages || []) {
@@ -911,9 +942,10 @@ async function readTxtBatchPages(
   return slicePages.map((sp) => {
     const extracted = byPage.get(sp.pageNumber);
     const text = (extracted?.text || sp.rawText).trim();
+    const firstLine = text.split('\n').map((l) => l.trim()).find((l) => l.length >= 3 && l.length <= 120);
     return {
       pageNumber: sp.pageNumber,
-      heading: extracted?.heading || `Section ${sp.pageNumber}`,
+      heading: (extracted?.heading || firstLine || `Section ${sp.pageNumber}`).slice(0, 160),
       text,
       unreadable: text.length < 10,
     };
@@ -1075,13 +1107,18 @@ export async function processDocumentPageRange(
   const pagesReadCount = pages.filter((p) => !p.unreadable).length;
   const rawChunks = chunkExtractedPages(pages);
 
-  const embeddings =
-    rawChunks.length > 0
-      ? await embedTexts(
-          rawChunks.map((c) => `${c.heading ? `${c.heading}: ` : ''}${c.text}`),
-          'RETRIEVAL_DOCUMENT',
-        )
-      : [];
+  let embeddings: number[][] = [];
+  if (rawChunks.length > 0) {
+    try {
+      embeddings = await embedTexts(
+        rawChunks.map((c) => `${c.heading ? `${c.heading}: ` : ''}${c.text}`),
+        'RETRIEVAL_DOCUMENT',
+      );
+    } catch (err) {
+      console.warn('[MaterialProcessor] Embedding unavailable; saving chunks with lexical retrieval:', err);
+      embeddings = [];
+    }
+  }
 
   const chunks: MaterialChunkOutput[] = rawChunks.map((c, idx) => ({
     page: c.page,

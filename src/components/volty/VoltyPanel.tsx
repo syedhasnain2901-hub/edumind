@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { CORE_SUBJECTS } from '../../config/constants';
 import { buildAppError, type AppErrorInfo } from '../../config/errors';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { ApiClientError, apiFetch } from '../../services/api';
 import { fetchUserMaterials, type MaterialRecord } from '../../services/materialService';
 import { topK, type RetrievedChunk } from '../../services/retrievalService';
+import { fetchSyllabusFromAdminDb } from '../../services/syllabusDbService';
 import { useAppStore } from '../../store/AppStoreContext';
 import { ErrorBox } from '../shared/ErrorBox';
 import { VoltySvg } from './VoltySvg';
@@ -48,14 +50,17 @@ export function VoltyPanel() {
   const [errorInfo, setErrorInfo] = useState<AppErrorInfo | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const messageTimestampsRef = useRef<number[]>([]);
 
   // Local chat storage key per user
   const chatStorageKey = user?.uid ? `edumind_volty_chat_${user.uid}` : 'edumind_volty_chat_guest';
+  const loadedChatKeyRef = useRef<string>('');
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     try {
       const raw = localStorage.getItem(chatStorageKey);
+      loadedChatKeyRef.current = chatStorageKey;
       if (raw) {
         const parsed = JSON.parse(raw) as ChatMessage[];
         if (Array.isArray(parsed)) return parsed.slice(-20);
@@ -65,6 +70,25 @@ export function VoltyPanel() {
     }
     return [];
   });
+
+  // Re-hydrate chat history safely whenever user auth resolves/changes
+  useEffect(() => {
+    if (loadedChatKeyRef.current === chatStorageKey) return;
+    loadedChatKeyRef.current = chatStorageKey;
+    try {
+      const raw = localStorage.getItem(chatStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as ChatMessage[];
+        if (Array.isArray(parsed)) {
+          setMessages(parsed.slice(-20));
+          return;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    setMessages([]);
+  }, [chatStorageKey]);
 
   // On open, greeting wave
   useEffect(() => {
@@ -77,16 +101,17 @@ export function VoltyPanel() {
     }
   }, [voltyOpen, setVoltyMood]);
 
-  // Load materials for Mode A
+  // Load & refresh materials whenever panel opens in Mode A
   useEffect(() => {
-    if (!user?.uid || isJourneyMode) return;
+    if (!user?.uid || isJourneyMode || !voltyOpen) return;
     void fetchUserMaterials(user.uid)
       .then((mats) => setMaterials(mats.filter((m) => m.status === 'ready')))
       .catch(() => undefined);
-  }, [user?.uid, isJourneyMode]);
+  }, [user?.uid, isJourneyMode, voltyOpen]);
 
-  // Persist last 20 messages
+  // Persist last 20 messages once hydrated for active key
   useEffect(() => {
+    if (loadedChatKeyRef.current !== chatStorageKey) return;
     try {
       localStorage.setItem(chatStorageKey, JSON.stringify(messages.slice(-20)));
     } catch {
@@ -133,27 +158,26 @@ export function VoltyPanel() {
   };
 
   const handleSpeak = (text: string, isUrduText?: boolean) => {
-    if (!('speechSynthesis' in window)) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      pushToast('Audio playback is not supported in this browser.', 'info');
+      return;
+    }
     window.speechSynthesis.cancel();
 
     const voices = window.speechSynthesis.getVoices();
-    const isUr = isUrduText || replyInUrdu;
+    const isUr = Boolean(isUrduText || replyInUrdu);
+    const urVoice = isUr ? voices.find((v) => v.lang.toLowerCase().includes('ur')) : undefined;
 
-    if (isUr) {
-      const urVoice = voices.find((v) => v.lang.toLowerCase().includes('ur'));
-      if (!urVoice) {
-        const err = buildAppError('E-VOICE-003', uiLanguage);
-        setErrorInfo(err);
-        recordError(err);
-        return;
-      }
+    if (isUr && !urVoice && voices.length > 0) {
+      pushToast('Urdu TTS voice is unavailable on this device.', 'info');
     }
 
     const utterance = new SpeechSynthesisUtterance(text);
-    if (isUr) {
-      utterance.lang = 'ur-PK';
+    if (urVoice) {
+      utterance.voice = urVoice;
+      utterance.lang = urVoice.lang;
     } else {
-      utterance.lang = 'en-US';
+      utterance.lang = isUr ? 'ur-PK' : 'en-US';
     }
 
     utterance.onstart = () => setVoltyMood('talk');
@@ -163,54 +187,121 @@ export function VoltyPanel() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const handleMicClick = () => {
+  const handleMicClick = async () => {
     setErrorInfo(null);
+
+    if (listening && mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+      return;
+    }
+
     const SpeechRecognition =
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
-    if (!SpeechRecognition) {
-      const err = buildAppError('E-VOICE-001', uiLanguage);
-      setErrorInfo(err);
-      recordError(err);
+    if (SpeechRecognition) {
+      try {
+        const recognition = new SpeechRecognition();
+        recognition.lang = replyInUrdu ? 'ur-PK' : 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        setListening(true);
+        setVoltyMood('talk');
+
+        recognition.onresult = (event: SpeechRecognitionEvent) => {
+          const transcript = event.results[0]?.[0]?.transcript || '';
+          if (transcript) setInput(transcript);
+          setListening(false);
+          setVoltyMood('idle');
+        };
+
+        recognition.onerror = (event: { error?: string }) => {
+          setListening(false);
+          setVoltyMood('idle');
+          pushToast(
+            event.error === 'not-allowed'
+              ? 'Microphone permission denied. Type your question instead.'
+              : 'Could not hear speech clearly. Please try again.',
+            'info',
+          );
+        };
+
+        recognition.onend = () => {
+          setListening(false);
+          setVoltyMood('idle');
+        };
+
+        recognition.start();
+        return;
+      } catch {
+        setListening(false);
+      }
+    }
+
+    // Fallback: record short audio snippet and transcribe via Gemini server endpoint
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      pushToast('Voice input is not supported in this browser. Type your question below.', 'info');
       return;
     }
 
     try {
-      const recognition = new SpeechRecognition();
-      recognition.lang = replyInUrdu ? 'ur-PK' : 'en-US';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      const audioChunks: Blob[] = [];
 
       setListening(true);
       setVoltyMood('talk');
 
-      recognition.onresult = (event: SpeechRecognitionEvent) => {
-        const transcript = event.results[0]?.[0]?.transcript || '';
-        setInput(transcript);
-        setListening(false);
-        setVoltyMood('idle');
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunks.push(e.data);
       };
 
-      recognition.onerror = (event: { error?: string }) => {
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((tr) => tr.stop());
         setListening(false);
         setVoltyMood('idle');
-        const err = buildAppError(event.error === 'not-allowed' ? 'E-VOICE-001' : 'E-VOICE-002', uiLanguage);
-        setErrorInfo(err);
-        recordError(err);
+        mediaRecorderRef.current = null;
+        if (audioChunks.length === 0) return;
+
+        try {
+          const blob = new Blob(audioChunks, { type: recorder.mimeType || 'audio/webm' });
+          const buffer = await blob.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+          let binary = '';
+          for (let i = 0; i < bytes.byteLength; i++) {
+            binary += String.fromCharCode(bytes[i]);
+          }
+          const audioBase64 = btoa(binary);
+          const trRes = await apiFetch<{ ok: boolean; data?: { transcript?: string } }>(
+            '/api/ai/volty/transcribe',
+            {
+              method: 'POST',
+              body: JSON.stringify({ audioBase64, mimeType: blob.type || 'audio/webm' }),
+            },
+            uiLanguage,
+          );
+          if (trRes.data?.transcript) {
+            setInput(trRes.data.transcript);
+          } else {
+            pushToast('Could not catch speech clearly. Please try again.', 'info');
+          }
+        } catch {
+          pushToast('Voice transcription unavailable right now. Type your question below.', 'info');
+        }
       };
 
-      recognition.onend = () => {
-        setListening(false);
-        setVoltyMood('idle');
-      };
-
-      recognition.start();
+      recorder.start();
+      setTimeout(() => {
+        if (recorder.state === 'recording') {
+          recorder.stop();
+        }
+      }, 6000);
     } catch {
       setListening(false);
-      const err = buildAppError('E-VOICE-001', uiLanguage);
-      setErrorInfo(err);
-      recordError(err);
+      setVoltyMood('idle');
+      pushToast('Allow microphone access or type your question in the text box.', 'info');
     }
   };
 
@@ -376,17 +467,108 @@ export function VoltyPanel() {
         setVoltyMood('talk');
         setTimeout(() => setVoltyMood('idle'), 1500);
       } else {
-        // Mode A: Study Assistant (retrieve topK from student's active material or all materials)
+        // Mode A: Study Assistant (search uploaded materials first, then Admin DB syllabus for user's board/class)
         const activeMaterialId = profile?.activeMaterialId || (materials[0]?.id ?? '');
-        const targetMaterialIds = activeMaterialId ? [activeMaterialId] : materials.map((m) => m.id);
+        const targetMaterialIds = activeMaterialId
+          ? Array.from(new Set([activeMaterialId, ...materials.map((m) => m.id)]))
+          : materials.map((m) => m.id);
 
-        if (targetMaterialIds.length === 0) {
+        let retrieved: RetrievedChunk[] = [];
+        if (targetMaterialIds.length > 0) {
+          retrieved = await topK(
+            cleanText,
+            targetMaterialIds,
+            6,
+            replyInUrdu ? 'ur' : 'en',
+          );
+        }
+
+        let chunksForServer: Array<{
+          chunkId: string;
+          materialTitle: string;
+          page: number;
+          heading: string;
+          text: string;
+          score: number;
+        }> = [];
+        let bestSimilarity = 0;
+
+        if (retrieved.length > 0) {
+          chunksForServer = retrieved.map((r) => {
+            const mat = materials.find((m) => m.id === r.materialId);
+            return {
+              chunkId: r.chunkId,
+              materialTitle: mat?.title || 'Study Material',
+              page: r.page,
+              heading: r.heading,
+              text: r.text,
+              score: r.score,
+            };
+          });
+          bestSimilarity = retrieved.reduce((max, r) => Math.max(max, r.score), 0);
+        } else {
+          // Ground answers in Admin DB Board/Class syllabus when no PDF is uploaded or matched
+          const boardCode = profile?.board || 'FBISE';
+          const grade = profile?.grade || '9';
+          const candidateSubjects = Array.from(
+            new Set([
+              ...(profile?.subjects || []),
+              ...CORE_SUBJECTS.slice(0, 6),
+            ]),
+          ).slice(0, 6);
+
+          const lowerQ = cleanText.toLowerCase();
+          const matchedSubject = candidateSubjects.find((s) =>
+            lowerQ.includes(s.toLowerCase()),
+          );
+          const subjectsToCheck = matchedSubject ? [matchedSubject] : candidateSubjects.slice(0, 3);
+
+          const queryWords = lowerQ
+            .replace(/[^a-z0-9\s]+/g, ' ')
+            .split(/\s+/)
+            .filter((w) => w.length >= 3);
+          const isBroadStudyPrompt = /summar|formula|defini|chapter|topic|syllabus|explain|help/i.test(lowerQ);
+
+          const syllabusMatches: typeof chunksForServer = [];
+          for (const subj of subjectsToCheck) {
+            try {
+              const syl = await fetchSyllabusFromAdminDb(boardCode, grade, subj);
+              for (const ch of syl.chapters) {
+                const bodyText = `${ch.title}. Topics: ${(ch.topics || []).join(', ')}.`;
+                const haystack = `${subj} ${bodyText}`.toLowerCase();
+                const hitCount = queryWords.filter((w) => haystack.includes(w)).length;
+                if (hitCount > 0 || (isBroadStudyPrompt && syllabusMatches.length < 4)) {
+                  const score = hitCount > 0 ? Math.min(0.88, 0.45 + hitCount * 0.14) : 0.42;
+                  syllabusMatches.push({
+                    chunkId: `syl_${syl.id}_ch${ch.no}`,
+                    materialTitle: `${syl.board} Class ${syl.class} ${syl.subject} Syllabus`,
+                    page: ch.no,
+                    heading: ch.title,
+                    text: bodyText,
+                    score,
+                  });
+                }
+              }
+            } catch {
+              // ignore individual subject failure
+            }
+          }
+
+          syllabusMatches.sort((a, b) => b.score - a.score);
+          chunksForServer = syllabusMatches.slice(0, 6);
+          bestSimilarity = chunksForServer.reduce((max, c) => Math.max(max, c.score), 0);
+        }
+
+        if (chunksForServer.length === 0) {
           setMessages((prev) => [
             ...prev,
             {
               id: `v-${Date.now()}`,
               sender: 'volty',
-              text: 'Upload a PDF in Notes Maker so I can help you study from your chapters.',
+              text:
+                targetMaterialIds.length === 0
+                  ? 'I could not match that to your board syllabus yet. Upload your PDF in Notes Maker or mention a chapter/subject name.'
+                  : 'I could not find this in your uploaded material or board syllabus.',
               notFound: true,
             },
           ]);
@@ -394,43 +576,6 @@ export function VoltyPanel() {
           setVoltyMood('idle');
           return;
         }
-
-        // Shared Retrieval: topK(cleanText, targetMaterialIds, 6)
-        const retrieved: RetrievedChunk[] = await topK(
-          cleanText,
-          targetMaterialIds,
-          6,
-          replyInUrdu ? 'ur' : 'en',
-        );
-
-        if (retrieved.length === 0) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `v-${Date.now()}`,
-              sender: 'volty',
-              text: 'I could not find this in your uploaded material.',
-              notFound: true,
-            },
-          ]);
-          setThinking(false);
-          setVoltyMood('idle');
-          return;
-        }
-
-        // Build chunks with material title and similarity score
-        const chunksForServer = retrieved.map((r) => {
-          const mat = materials.find((m) => m.id === r.materialId);
-          return {
-            chunkId: r.chunkId,
-            materialTitle: mat?.title || 'Study Material',
-            page: r.page,
-            heading: r.heading,
-            text: r.text,
-            score: r.score,
-          };
-        });
-        const bestSimilarity = retrieved.reduce((max, r) => Math.max(max, r.score), 0);
 
         // Send last 6 turns
         const historyForServer = messages.slice(-6).map((m) => ({

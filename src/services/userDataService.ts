@@ -13,6 +13,8 @@ import {
 import { auth, db } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreError';
 
+import { PAKISTANI_BOARDS_REGISTRY } from '../../shared/pakistaniSyllabusCatalog';
+
 export interface BoardRecord {
   id: string;
   code: string;
@@ -65,17 +67,34 @@ export interface DashboardReadSnapshot {
 }
 
 export async function fetchBoardsFromFirestore(): Promise<BoardRecord[]> {
+  const registryDefaults: BoardRecord[] = PAKISTANI_BOARDS_REGISTRY.map((b) => ({
+    id: b.code,
+    code: b.code,
+    name: b.officialName,
+    province: b.province,
+  }));
+
+  if (!auth.currentUser) {
+    return registryDefaults;
+  }
+
   try {
-    const snap = await getDocs(query(collection(db, 'boards'), limit(50)));
-    return snap.docs.map((d) => {
-      const data = d.data() as { code?: string; name?: string; province?: string };
-      return {
+    const snap = await getDocs(query(collection(db, 'boards'), limit(60)));
+    if (snap.empty) {
+      return registryDefaults;
+    }
+    const merged = new Map<string, BoardRecord>(registryDefaults.map((b) => [b.code, b]));
+    for (const d of snap.docs) {
+      const data = d.data() as { code?: string; name?: string; officialName?: string; province?: string };
+      const code = String(data.code || d.id);
+      merged.set(code, {
         id: d.id,
-        code: String(data.code || d.id),
-        name: String(data.name || d.id),
+        code,
+        name: String(data.officialName || data.name || code),
         province: String(data.province || ''),
-      };
-    });
+      });
+    }
+    return Array.from(merged.values());
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'boards', auth);
   }

@@ -5,7 +5,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { ErrorBox } from '../components/shared/ErrorBox';
 import { SyllabusSourceBadge } from '../components/shared/SyllabusSourceBadge';
 import { VoltySvg } from '../components/volty/VoltySvg';
-import { DAILY_GOAL_MINUTES, DAILY_GOAL_OPTIONS } from '../config/constants';
+import { CORE_SUBJECTS, DAILY_GOAL_MINUTES, DAILY_GOAL_OPTIONS } from '../config/constants';
 import { buildAppError } from '../config/errorCodes';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -16,14 +16,7 @@ import {
 } from '../services/journeyProgressService';
 import { useAppStore } from '../store/AppStoreContext';
 
-const JOURNEY_SUBJECTS = [
-  'Physics',
-  'Mathematics',
-  'Chemistry',
-  'Biology',
-  'Computer Science',
-  'English',
-] as const;
+const JOURNEY_SUBJECTS = CORE_SUBJECTS;
 
 const ZONE_META: Record<1 | 2 | 3 | 4 | 5, { title: string; range: string }> = {
   1: { title: 'ZONE 1 · FOUNDATION', range: 'LEVELS 1–10' },

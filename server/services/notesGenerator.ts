@@ -328,19 +328,25 @@ export async function runNotesMapPass(params: {
     sectionOut = {
       not_covered: '',
       sections: params.chunks.map((chunk) => {
-        const sentences = chunk.text
-          .split(/(?<=[.?!])\s+/)
-          .map((s) => s.trim())
-          .filter((s) => s.length > 20 && s.length < 240);
+        const rawSegments = chunk.text
+          .split(/(?:\n+|(?<=[.?!۔])\s+)/)
+          .map((s) => s.replace(/^[-*•\d.)]+\s*/, '').trim())
+          .filter((s) => s.length >= 6 && s.length <= 320);
+
+        const formulaLines = rawSegments.filter((s) => /[=×÷]/.test(s) && s.length <= 140);
+        const pointLines = rawSegments.length > 0
+          ? rawSegments.slice(0, 6)
+          : [chunk.text.trim().slice(0, 220)].filter(Boolean);
+
         return {
           heading: chunk.heading || `Core Study Section (Page ${chunk.page})`,
-          key_points: sentences.slice(0, 4).map((s) => ({ text: s, src: [chunk.chunkId] })),
-          definitions: sentences.slice(0, 2).map((s) => ({
+          key_points: pointLines.map((s) => ({ text: s, src: [chunk.chunkId] })),
+          definitions: pointLines.slice(0, 2).map((s) => ({
             term: chunk.heading || 'Core Concept',
             meaning: s,
             src: [chunk.chunkId],
           })),
-          formulas: [],
+          formulas: formulaLines.slice(0, 3).map((f) => ({ formula: f, src: [chunk.chunkId] })),
         };
       }),
     };
@@ -396,7 +402,7 @@ export async function runNotesReducePass(params: {
       'E-NOTES-002',
       422,
       'Upload a longer text version',
-      'Fewer than 2 grounded study sections could be built from this material.',
+      'No grounded study sections could be built from this material.',
     );
   } else {
     const sectionOutputs: NotesSectionOutput[] = mapOutputs.map((m) => ({
@@ -461,57 +467,61 @@ export async function runNotesReducePass(params: {
     language,
   );
 
-  // Enforce >= 2 grounded sections requirement (Rule: <2 sections -> E-NOTES-002)
-  if (validated.sections.length < 2) {
+  // Enforce >= 1 grounded section requirement so single-topic or 1-page uploads still succeed
+  if (validated.sections.length < 1) {
     throw new AiServiceError(
       'E-NOTES-002',
       422,
       'Upload a longer text version',
-      'Fewer than 2 grounded study sections could be built from this file. Upload a longer text version.',
+      'No grounded study sections could be built from this file. Upload a longer text version.',
     );
   }
 
-  // If language includes Urdu ('ur' or 'both'), produce Urdu via shared Urdu service
+  // If language includes Urdu ('ur' or 'both'), produce Urdu via shared Urdu service (resilient on rate limit)
   if (language === 'ur' || language === 'both') {
-    const translated = await translateNotesToUrdu({
-      title: validated.title,
-      summary: validated.summary,
-      important_terms: validated.important_terms,
-      sections: validated.sections,
-    });
+    try {
+      const translated = await translateNotesToUrdu({
+        title: validated.title,
+        summary: validated.summary,
+        important_terms: validated.important_terms,
+        sections: validated.sections,
+      });
 
-    validated.urduTitle = translated.urduTitle;
-    validated.urduSummary = translated.urduSummary;
-    validated.urduImportantTerms = translated.urduImportantTerms;
+      validated.urduTitle = translated.urduTitle;
+      validated.urduSummary = translated.urduSummary;
+      validated.urduImportantTerms = translated.urduImportantTerms;
 
-    const sectionTranslationMap = new Map<number, (typeof translated.sections)[number]>();
-    for (const secTr of translated.sections) {
-      if (typeof secTr.index === 'number') {
-        sectionTranslationMap.set(secTr.index, secTr);
+      const sectionTranslationMap = new Map<number, (typeof translated.sections)[number]>();
+      for (const secTr of translated.sections) {
+        if (typeof secTr.index === 'number') {
+          sectionTranslationMap.set(secTr.index, secTr);
+        }
       }
-    }
 
-    validated.sections = validated.sections.map((sec, idx) => {
-      const tr = sectionTranslationMap.get(idx);
-      if (!tr) return sec;
-      return {
-        ...sec,
-        urduHeading: tr.urduHeading || sec.heading,
-        key_points: sec.key_points.map((kp, kIdx) => ({
-          ...kp,
-          urduText: tr.keyPoints?.[kIdx] || '',
-        })),
-        definitions: sec.definitions.map((def, dIdx) => ({
-          ...def,
-          urduTerm: tr.definitions?.[dIdx]?.urduTerm || def.term,
-          urduMeaning: tr.definitions?.[dIdx]?.urduMeaning || '',
-        })),
-        formulas: sec.formulas.map((form, fIdx) => ({
-          ...form,
-          urduText: tr.formulas?.[fIdx] || form.text,
-        })),
-      };
-    });
+      validated.sections = validated.sections.map((sec, idx) => {
+        const tr = sectionTranslationMap.get(idx);
+        if (!tr) return sec;
+        return {
+          ...sec,
+          urduHeading: tr.urduHeading || sec.heading,
+          key_points: sec.key_points.map((kp, kIdx) => ({
+            ...kp,
+            urduText: tr.keyPoints?.[kIdx] || '',
+          })),
+          definitions: sec.definitions.map((def, dIdx) => ({
+            ...def,
+            urduTerm: tr.definitions?.[dIdx]?.urduTerm || def.term,
+            urduMeaning: tr.definitions?.[dIdx]?.urduMeaning || '',
+          })),
+          formulas: sec.formulas.map((form, fIdx) => ({
+            ...form,
+            urduText: tr.formulas?.[fIdx] || form.text,
+          })),
+        };
+      });
+    } catch (err) {
+      console.warn('[NotesGenerator] Urdu translation unavailable; returning grounded notes:', err);
+    }
   }
 
   return validated;

@@ -109,11 +109,18 @@ questionBankRouter.post(
         return;
       }
 
-      const { board, class: rawClass, grade: rawGrade, subject, level: rawLevel, mode } = req.body || {};
+      const { board, class: rawClass, grade: rawGrade, subject, level: rawLevel, mode, syllabus: clientSyllabus } = req.body || {};
       const cleanBoard = String(board ?? 'FBISE').trim();
       const classNo = Number(rawClass ?? rawGrade ?? 9);
       const cleanSubject = String(subject ?? 'Physics').trim();
       const levelNumber = Number(rawLevel ?? 1);
+      const customSyllabus =
+        clientSyllabus &&
+        typeof clientSyllabus === 'object' &&
+        Array.isArray(clientSyllabus.chapters) &&
+        clientSyllabus.chapters.length > 0
+          ? clientSyllabus
+          : undefined;
 
       const resolvedMode: 'journey' | 'quick-quiz' | 'skill-check' =
         mode === 'quick-quiz'
@@ -126,10 +133,10 @@ questionBankRouter.post(
       const isQuickQuiz = resolvedMode === 'quick-quiz';
 
       const bankRecord = isQuickQuiz
-        ? await generateQuickQuizBank(cleanBoard, classNo, cleanSubject)
+        ? await generateQuickQuizBank(cleanBoard, classNo, cleanSubject, customSyllabus)
         : isSkillCheck
-          ? await generateSkillCheckBank(cleanBoard, classNo, cleanSubject)
-          : await generateLevelQuestionBank(cleanBoard, classNo, cleanSubject, levelNumber);
+          ? await generateSkillCheckBank(cleanBoard, classNo, cleanSubject, customSyllabus)
+          : await generateLevelQuestionBank(cleanBoard, classNo, cleanSubject, levelNumber, false, undefined, customSyllabus);
 
       const targetCount = isQuickQuiz
         ? REWARD_RULES.QUICK_QUIZ_QUESTION_COUNT

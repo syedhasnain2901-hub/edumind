@@ -149,7 +149,9 @@ async function generateWithRetry(contents: string, systemInstruction: string, re
           responseMimeType: 'application/json',
           responseSchema: responseSchema as never,
           safetySettings: GEMINI_SAFETY_SETTINGS,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          ...(modelName.startsWith('gemini-4-')
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : { temperature: 0.2 }),
         },
       }),
       SERVER_CONFIG.AI_TIMEOUT_MS,
@@ -442,7 +444,9 @@ async function generateMultimodalWithRetry(
           responseMimeType: 'application/json',
           responseSchema: responseSchema as never,
           safetySettings: GEMINI_SAFETY_SETTINGS,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          ...(modelName.startsWith('gemini-4-')
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : { temperature: 0.2 }),
         },
       }),
       SERVER_CONFIG.AI_TIMEOUT_MS,

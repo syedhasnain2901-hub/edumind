@@ -5,12 +5,12 @@ import { ErrorBox } from '../components/shared/ErrorBox';
 import { Loader } from '../components/shared/Loader';
 import { ProgressSteps } from '../components/shared/ProgressSteps';
 import { VoltySvg } from '../components/volty/VoltySvg';
+import { canonicalizeSubjectName, PAKISTANI_BOARDS_REGISTRY } from '../../shared/pakistaniSyllabusCatalog';
 import {
   CORE_SUBJECTS,
   DAILY_GOAL_MINUTES,
   DAILY_GOAL_OPTIONS,
   GRADES,
-  PAKISTAN_BOARDS,
   type GradeOption,
 } from '../config/constants';
 import { buildAppError, type AppErrorInfo } from '../config/errorCodes';
@@ -18,7 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { apiFetch, ApiClientError } from '../services/api';
 import { saveRecommendedStartLevel } from '../services/journeyProgressService';
-import { fetchBoardsFromFirestore } from '../services/userDataService';
+import { fetchBoardsFromAdminDb, fetchSyllabusFromAdminDb } from '../services/syllabusDbService';
 import { useAppStore } from '../store/AppStoreContext';
 
 interface BoardOption {
@@ -45,14 +45,22 @@ export function JourneySetupPage() {
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [boards, setBoards] = useState<BoardOption[]>(
-    PAKISTAN_BOARDS.map((b) => ({ code: b.code, name: b.name, province: b.region })),
+    PAKISTANI_BOARDS_REGISTRY.map((b) => ({ code: b.code, name: b.officialName, province: b.province })),
   );
-  const [boardCode, setBoardCode] = useState<string>(journeySetupDraft.boardCode || 'BISE_LAHORE');
-  const [grade, setGrade] = useState<GradeOption>(journeySetupDraft.grade || '9');
-  const [subject, setSubject] = useState<string>(journeySetupDraft.subject || 'Physics');
+  const [boardCode, setBoardCode] = useState<string>(
+    journeySetupDraft.boardCode || profile?.board || 'FBISE',
+  );
+  const [grade, setGrade] = useState<GradeOption>(
+    journeySetupDraft.grade || (profile?.grade as GradeOption) || '9',
+  );
+  const [subject, setSubject] = useState<string>(() => {
+    const raw = canonicalizeSubjectName(journeySetupDraft.subject || profile?.subjects?.[0] || 'Physics');
+    return (CORE_SUBJECTS as readonly string[]).includes(raw) ? raw : 'Physics';
+  });
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState<number>(
     profile?.dailyGoalMinutes || DAILY_GOAL_MINUTES,
   );
+  const [activeSyllabusPayload, setActiveSyllabusPayload] = useState<unknown>(null);
 
   const [checkingSyllabus, setCheckingSyllabus] = useState(false);
   const [syllabusError, setSyllabusError] = useState<AppErrorInfo | null>(null);
@@ -78,44 +86,26 @@ export function JourneySetupPage() {
   } | null>(null);
   const [savingSetup, setSavingSetup] = useState(false);
 
-  // Load boards from Firestore first, then /api/research/boards
+  // Load boards directly from Firestore Admin DB first, falling back to full registry
   useEffect(() => {
     let cancelled = false;
     const loadBoards = async () => {
       try {
-        const fsBoards = await fetchBoardsFromFirestore();
-        if (!cancelled && fsBoards.length > 0) {
-          setBoards(fsBoards.map((b) => ({ code: b.code, name: b.name, province: b.province })));
-          return;
+        const dbBoards = await fetchBoardsFromAdminDb();
+        if (!cancelled && dbBoards.length > 0) {
+          setBoards(dbBoards.map((b) => ({ code: b.code, name: b.officialName, province: b.province })));
         }
       } catch {
-        // fallback to API
-      }
-      try {
-        const res = await apiFetch<{
-          ok: boolean;
-          boards: Array<{ code: string; officialName: string; province: string }>;
-        }>('/api/research/boards', {}, uiLanguage);
-        if (!cancelled && Array.isArray(res.boards) && res.boards.length > 0) {
-          setBoards(
-            res.boards.map((b) => ({
-              code: b.code,
-              name: b.officialName,
-              province: b.province,
-            })),
-          );
-        }
-      } catch {
-        // keep PAKISTAN_BOARDS default
+        // keep full PAKISTANI_BOARDS_REGISTRY default
       }
     };
     void loadBoards();
     return () => {
       cancelled = true;
     };
-  }, [uiLanguage]);
+  }, []);
 
-  const startSkillCheck = async () => {
+  const startSkillCheck = async (resolvedSyllabus?: unknown) => {
     setSkillLoading(true);
     setSkillError(null);
     setSkillFeedback(null);
@@ -124,6 +114,7 @@ export function JourneySetupPage() {
     setSkillIndex(0);
 
     try {
+      const syllabusToSend = resolvedSyllabus ?? activeSyllabusPayload ?? (await fetchSyllabusFromAdminDb(boardCode, grade, subject).catch(() => undefined));
       const res = await apiFetch<{
         ok: boolean;
         sessionId: string;
@@ -138,6 +129,7 @@ export function JourneySetupPage() {
             subject,
             level: 0,
             mode: 'skill-check',
+            ...(syllabusToSend ? { syllabus: syllabusToSend } : {}),
           }),
         },
         uiLanguage,
@@ -162,7 +154,8 @@ export function JourneySetupPage() {
     setSyllabusError(null);
 
     try {
-      // Proceed immediately to Step 3 skill check setup
+      const syllabus = await fetchSyllabusFromAdminDb(boardCode, grade, subject);
+      setActiveSyllabusPayload(syllabus);
       setJourneySetupDraft({
         boardCode,
         grade,
@@ -170,7 +163,7 @@ export function JourneySetupPage() {
         mode: 'chapter',
       });
       setStep(3);
-      void startSkillCheck();
+      void startSkillCheck(syllabus);
     } catch {
       const err = buildAppError('E-BANK-001', uiLanguage);
       setSyllabusError(err);

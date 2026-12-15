@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { collection, getDocs, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, limit, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { AppShell } from '../components/layout/AppShell';
 import { EmptyState } from '../components/shared/EmptyState';
 import { Loader } from '../components/shared/Loader';
@@ -139,17 +139,24 @@ export function QuizPage() {
           collection(db, 'chunks'),
           where('uid', '==', user.uid),
           where('materialId', '==', selectedMaterialId),
+          limit(500),
         ),
       );
-      const rawChunks = chunkSnap.docs.map((d) => {
-        const data = d.data();
-        return {
-          chunkId: d.id,
-          page: Number(data.page || 1),
-          heading: String(data.heading || ''),
-          text: String(data.text || ''),
-        };
-      });
+      const rawChunks = chunkSnap.docs
+        .map((d) => {
+          const data = d.data();
+          return {
+            chunkId: d.id,
+            page: Number(data.page || 1),
+            heading: String(data.heading || ''),
+            text: String(data.text || ''),
+          };
+        })
+        .filter((c) => c.text.trim().length > 0);
+
+      if (rawChunks.length === 0) {
+        throw new ApiClientError(buildAppError('E-QUIZ-002', uiLanguage));
+      }
 
       const selectedMat = materials.find((m) => m.id === selectedMaterialId);
       const data = await apiFetch<{ ok: boolean; data?: { questions?: QuizQuestionItem[] } }>(
@@ -336,22 +343,21 @@ export function QuizPage() {
     }
 
     try {
-      const token = await user.getIdToken();
-      await fetch('/api/rewards/insights/upload-attempt', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+      await apiFetch(
+        '/api/rewards/insights/upload-attempt',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            idempotencyKey: `UP-${selectedMaterialId}-${quizRunId}`,
+            materialId: selectedMaterialId,
+            materialTitle: selectedMat?.title || 'Study Material',
+            localDate: getLocalIsoDate(),
+            elapsedMinutes: Math.max(1, Math.round(questions.length * 0.5)),
+            answers: answersPayload,
+          }),
         },
-        body: JSON.stringify({
-          idempotencyKey: `UP-${selectedMaterialId}-${quizRunId}`,
-          materialId: selectedMaterialId,
-          materialTitle: selectedMat?.title || 'Study Material',
-          localDate: getLocalIsoDate(),
-          elapsedMinutes: Math.max(1, Math.round(questions.length * 0.5)),
-          answers: answersPayload,
-        }),
-      });
+        uiLanguage,
+      );
       await refreshUserStats();
     } catch {
       // non-blocking

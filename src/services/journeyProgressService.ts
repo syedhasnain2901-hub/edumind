@@ -12,6 +12,8 @@ import {
 import { auth, db } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreError';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
+
 export interface LevelResultRecord {
   levelNumber: number;
   scorePct: number;
@@ -401,7 +403,7 @@ export async function flushPendingRewardFinishes(uid: string): Promise<number> {
 
   for (const item of queue) {
     try {
-      const res = await fetch('/api/level/finish', {
+      const res = await fetch(`${API_BASE_URL}/api/level/finish`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

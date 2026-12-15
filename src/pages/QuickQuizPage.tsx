@@ -11,7 +11,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { apiFetch, ApiClientError } from '../services/api';
 import { enqueuePendingRewardFinish, getLocalIsoDate } from '../services/journeyProgressService';
+import { fetchSyllabusFromAdminDb } from '../services/syllabusDbService';
 import { useAppStore } from '../store/AppStoreContext';
+import { canonicalizeSubjectName } from '../../shared/pakistaniSyllabusCatalog';
 
 type QuickQuizStage = 'ready' | 'loading' | 'playing' | 'timesUp' | 'summary';
 
@@ -60,9 +62,10 @@ export function QuickQuizPage() {
 
   const boardCode = journeySetupDraft.boardCode || profile?.board || 'FBISE';
   const grade = journeySetupDraft.grade || profile?.grade || '9';
-  const [subject, setSubject] = useState<string>(
-    journeySetupDraft.subject || profile?.subjects?.[0] || 'Physics',
-  );
+  const [subject, setSubject] = useState<string>(() => {
+    const raw = canonicalizeSubjectName(journeySetupDraft.subject || profile?.subjects?.[0] || 'Physics');
+    return (CORE_SUBJECTS as readonly string[]).includes(raw) ? raw : 'Physics';
+  });
 
   const [stage, setStage] = useState<QuickQuizStage>('ready');
   const [isSyllabusLocked, setIsSyllabusLocked] = useState(false);
@@ -233,6 +236,7 @@ export function QuickQuizPage() {
     timeoutSubmittedRef.current = false;
 
     try {
+      const adminSyllabus = await fetchSyllabusFromAdminDb(boardCode, grade, subject).catch(() => undefined);
       const res = await apiFetch<{
         ok: boolean;
         sessionId: string;
@@ -246,6 +250,7 @@ export function QuickQuizPage() {
             class: Number(grade),
             subject,
             mode: 'quick-quiz',
+            ...(adminSyllabus ? { syllabus: adminSyllabus } : {}),
           }),
         },
         uiLanguage,
@@ -386,7 +391,7 @@ export function QuickQuizPage() {
             }}
             className="min-h-[44px] rounded-full border border-surface-variant bg-surface-container px-md py-xs font-label text-label-lg text-on-surface focus:border-primary focus:outline-none disabled:opacity-60"
           >
-            {CORE_SUBJECTS.slice(0, 6).map((s) => (
+            {CORE_SUBJECTS.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>

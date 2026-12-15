@@ -356,7 +356,7 @@ export async function generateNotesForMaterial(params: {
     );
 
     const verified = reverifyGeneratedNotes(mergeRes.data, validChunkMap, materialId, materialTitle);
-    if (verified.sections.length < 2) {
+    if (verified.sections.length < 1) {
       throw new ApiClientError(buildAppError('E-NOTES-002', uiLanguage));
     }
 

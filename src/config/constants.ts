@@ -1,3 +1,5 @@
+import { PAKISTANI_BOARDS_REGISTRY } from '../../shared/pakistaniSyllabusCatalog';
+
 export const APP_NAME = 'EduMind AI';
 export const ADMIN_EMAIL = 'syedhasnainmehdi2901@gmail.com';
 export const ADMIN_EMAILS = [
@@ -55,16 +57,11 @@ export interface BoardInfo {
   region: string;
 }
 
-export const PAKISTAN_BOARDS: BoardInfo[] = [
-  { code: 'FBISE', name: 'Federal Board (FBISE)', region: 'Islamabad' },
-  { code: 'BISE-LHR', name: 'Lahore Board (BISE Lahore)', region: 'Punjab' },
-  { code: 'BISE-RWP', name: 'Rawalpindi Board (BISE RWP)', region: 'Punjab' },
-  { code: 'BISE-MLT', name: 'Multan Board (BISE Multan)', region: 'Punjab' },
-  { code: 'BSEK-KHI', name: 'Karachi Board (BSEK / BIEK)', region: 'Sindh' },
-  { code: 'BISE-PSH', name: 'Peshawar Board (BISE Peshawar)', region: 'KP' },
-  { code: 'BISE-QTA', name: 'Quetta Board (BISE Balochistan)', region: 'Balochistan' },
-  { code: 'AKU-EB', name: 'Aga Khan Board (AKU-EB)', region: 'National' },
-];
+export const PAKISTAN_BOARDS: BoardInfo[] = PAKISTANI_BOARDS_REGISTRY.map((b) => ({
+  code: b.code,
+  name: b.officialName,
+  region: b.province,
+}));
 
 export const CORE_SUBJECTS = [
   'Physics',

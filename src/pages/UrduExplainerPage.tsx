@@ -5,12 +5,16 @@ import { AppShell } from '../components/layout/AppShell';
 import { Loader } from '../components/shared/Loader';
 import { ErrorBox } from '../components/shared/ErrorBox';
 import { Modal } from '../components/shared/Modal';
+import { type SyllabusRecord } from '../../shared/pakistaniSyllabusCatalog';
+import { CORE_SUBJECTS } from '../config/constants';
 import { buildAppError, type AppErrorInfo } from '../config/errors';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { db } from '../lib/firebase';
 import { ApiClientError, apiFetch } from '../services/api';
 import { fetchUserMaterials, type MaterialRecord } from '../services/materialService';
+import { fetchMaterialChunksForNotes } from '../services/notesService';
+import { fetchSyllabusFromAdminDb } from '../services/syllabusDbService';
 import { useAppStore } from '../store/AppStoreContext';
 
 type UrduViewState = 'empty' | 'loading' | 'ready';
@@ -23,7 +27,7 @@ interface UrduExplainResult {
 }
 
 export function UrduExplainerPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { uiLanguage } = useLanguage();
   const navigate = useNavigate();
   const { pushToast, recordError, setVoltyOpen } = useAppStore();
@@ -36,9 +40,10 @@ export function UrduExplainerPage() {
   const [result, setResult] = useState<UrduExplainResult | null>(null);
   const [errorInfo, setErrorInfo] = useState<AppErrorInfo | null>(null);
 
-  // Modal for picking from notes or materials
+  // Modal for picking from uploaded materials or Admin DB syllabus chapters
   const [pickerModalOpen, setPickerModalOpen] = useState(false);
   const [materials, setMaterials] = useState<MaterialRecord[]>([]);
+  const [adminSyllabi, setAdminSyllabi] = useState<SyllabusRecord[]>([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
 
   const handleExplain = async (e?: FormEvent) => {
@@ -96,11 +101,27 @@ export function UrduExplainerPage() {
 
   const openPickerModal = async () => {
     setPickerModalOpen(true);
-    if (!user?.uid || materials.length > 0) return;
     setLoadingMaterials(true);
     try {
-      const list = await fetchUserMaterials(user.uid);
-      setMaterials(list.filter((m) => m.status === 'ready'));
+      const boardCode = profile?.board || 'FBISE';
+      const grade = profile?.grade || '9';
+      const subjectsToLoad = Array.from(
+        new Set([...(profile?.subjects || []), ...CORE_SUBJECTS.slice(0, 4)]),
+      ).slice(0, 4);
+
+      const [matList, sylList] = await Promise.all([
+        user?.uid ? fetchUserMaterials(user.uid).catch(() => []) : Promise.resolve([]),
+        adminSyllabi.length > 0
+          ? Promise.resolve(adminSyllabi)
+          : Promise.all(
+              subjectsToLoad.map((s) =>
+                fetchSyllabusFromAdminDb(boardCode, grade, s).catch(() => null),
+              ),
+            ).then((items) => items.filter((x): x is SyllabusRecord => Boolean(x))),
+      ]);
+
+      setMaterials(matList.filter((m) => m.status === 'ready'));
+      if (sylList.length > 0) setAdminSyllabi(sylList);
     } catch {
       // ignore
     } finally {
@@ -124,24 +145,27 @@ export function UrduExplainerPage() {
   const handleSaveToNotes = async () => {
     if (!user || !result) return;
     try {
+      const safeTitle = (result.heading || 'Urdu Explanation').slice(0, 240);
+      const safeUrduTitle = (result.heading || 'Urdu Explanation').slice(0, 360);
+      const safeSummary = (result.explanation || []).join(' ').slice(0, 6000);
       await addDoc(collection(db, 'notes'), {
         uid: user.uid,
-        title: result.heading || 'Urdu Explanation',
-        urduTitle: result.heading,
+        title: safeTitle,
+        urduTitle: safeUrduTitle,
         depth: 'short',
         language: 'ur',
-        summary: result.explanation.join(' '),
-        urduSummary: result.explanation.join(' '),
+        summary: safeSummary,
+        urduSummary: safeSummary,
         sections: [
           {
-            heading: result.heading,
-            key_points: result.explanation.map((e) => ({ text: e, src: [] })),
-            definitions: result.key_terms.map((kt) => ({ term: kt.en, meaning: kt.ur })),
+            heading: safeTitle,
+            key_points: (result.explanation || []).map((e) => ({ text: e, src: [] })),
+            definitions: (result.key_terms || []).map((kt) => ({ term: kt.en, meaning: kt.ur })),
             formulas: [],
           },
         ],
-        importantTerms: result.key_terms.map((kt) => kt.en),
-        urduImportantTerms: result.key_terms.map((kt) => kt.ur),
+        importantTerms: (result.key_terms || []).map((kt) => kt.en).slice(0, 80),
+        urduImportantTerms: (result.key_terms || []).map((kt) => kt.ur).slice(0, 80),
         bulletPoints: [],
         keyTerms: [],
         createdAt: serverTimestamp(),
@@ -340,28 +364,92 @@ export function UrduExplainerPage() {
         </article>
       </section>
 
-      {/* Material Picker Modal */}
-      <Modal open={pickerModalOpen} onClose={() => setPickerModalOpen(false)} title="Pick from your study material">
+      {/* Material & Admin DB Syllabus Picker Modal */}
+      <Modal open={pickerModalOpen} onClose={() => setPickerModalOpen(false)} title="Pick from materials or syllabus">
         <div className="flex flex-col gap-md max-h-[60vh] overflow-y-auto">
           {loadingMaterials ? (
-            <Loader label="Loading your study materials..." />
-          ) : materials.length === 0 ? (
-            <p className="text-body-md text-on-surface-variant">No ready study materials found. Upload a PDF first in Notes Maker.</p>
+            <Loader label="Loading your materials and board syllabus..." />
           ) : (
-            materials.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  setTopic(`Explain key concepts from chapter: ${m.title}`);
-                  setPickerModalOpen(false);
-                }}
-                className="min-h-[44px] text-left rounded-lg border border-surface-variant bg-surface p-md hover:border-primary transition-colors flex flex-col gap-xs"
-              >
-                <span className="font-headline text-title-md text-on-surface">{m.title}</span>
-                <span className="text-body-sm text-on-surface-variant">{m.subject} • {m.pagesRead} pages</span>
-              </button>
-            ))
+            <>
+              {materials.length > 0 && (
+                <div className="flex flex-col gap-sm">
+                  <span className="font-label text-label-sm text-primary tracking-wider uppercase">
+                    Your Uploaded Materials
+                  </span>
+                  {materials.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={async () => {
+                        setPickerModalOpen(false);
+                        if (user?.uid) {
+                          try {
+                            const chunks = await fetchMaterialChunksForNotes(user.uid, m.id);
+                            if (chunks[0]?.text) {
+                              setTopic(`${m.title}: ${chunks[0].text.slice(0, 1400)}`);
+                              return;
+                            }
+                          } catch {
+                            // fall through
+                          }
+                        }
+                        setTopic(`Explain key concepts from chapter: ${m.title}`);
+                      }}
+                      className="min-h-[44px] text-left rounded-lg border border-surface-variant bg-surface p-md hover:border-primary transition-colors flex flex-col gap-xs"
+                    >
+                      <span className="font-headline text-title-md text-on-surface">{m.title}</span>
+                      <span className="text-body-sm text-on-surface-variant">{m.subject} • {m.pagesRead} pages</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {adminSyllabi.length > 0 && (
+                <div className="flex flex-col gap-sm">
+                  <span className="font-label text-label-sm text-primary tracking-wider uppercase">
+                    Your Board Syllabus ({profile?.board || 'FBISE'} · Class {profile?.grade || '9'})
+                  </span>
+                  {adminSyllabi.map((syl) => (
+                    <div key={syl.id} className="flex flex-col gap-xs">
+                      <span className="font-label text-label-sm text-on-surface-variant">
+                        {syl.subject}
+                      </span>
+                      {syl.chapters.slice(0, 6).map((ch) => (
+                        <button
+                          key={`${syl.id}_${ch.no}`}
+                          type="button"
+                          onClick={() => {
+                            const topicsPreview = (ch.topics || []).slice(0, 5).join(', ');
+                            setTopic(
+                              `${syl.subject} Class ${syl.class} (${syl.board}) — Ch ${ch.no}: ${ch.title}${
+                                topicsPreview ? `. Key topics: ${topicsPreview}` : ''
+                              }`,
+                            );
+                            setPickerModalOpen(false);
+                          }}
+                          className="min-h-[44px] text-left rounded-lg border border-surface-variant bg-surface p-sm hover:border-primary transition-colors flex flex-col gap-0.5"
+                        >
+                          <span className="font-headline text-label-lg text-on-surface">
+                            Ch {ch.no}: {ch.title}
+                          </span>
+                          {ch.topics && ch.topics.length > 0 && (
+                            <span className="text-body-sm text-on-surface-variant line-clamp-1">
+                              {ch.topics.slice(0, 4).join(' · ')}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {materials.length === 0 && adminSyllabi.length === 0 && (
+                <p className="text-body-md text-on-surface-variant">
+                  No materials or syllabus records loaded. Upload a PDF in Notes Maker or type your topic directly.
+                </p>
+              )}
+            </>
           )}
         </div>
         <div className="flex justify-end pt-md">

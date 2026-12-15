@@ -21,7 +21,7 @@ import {
   canonicalizeBoardCode,
   ensureSyllabusRecord,
   getOrGenerateUniversalSyllabus,
-  getSyllabusRecord,
+  upsertSyllabusRecord,
   type SyllabusRecord,
 } from './boardResearchService.ts';
 
@@ -734,7 +734,17 @@ async function resolveVerifiedSyllabusOrThrow(
   canonBoard: string,
   classNo: number,
   subject: string,
+  customSyllabus?: SyllabusRecord | null,
 ): Promise<SyllabusRecord> {
+  if (customSyllabus && Array.isArray(customSyllabus.chapters) && customSyllabus.chapters.length > 0) {
+    const updated = upsertSyllabusRecord({
+      ...customSyllabus,
+      board: canonBoard,
+      class: classNo,
+      subject,
+    });
+    if (updated) return updated;
+  }
   let syllabus: SyllabusRecord | null = null;
   try {
     syllabus = await ensureSyllabusRecord(canonBoard, classNo, subject);
@@ -877,18 +887,19 @@ export async function generateLevelQuestionBank(
   levelNumber: number,
   force = false,
   overrides?: PipelineDependencyOverrides,
+  customSyllabus?: SyllabusRecord | null,
 ): Promise<LevelQuestionBankRecord> {
   const canonBoard = canonicalizeBoardCode(board);
   const cacheKey = `${canonBoard}_${classNo}_${subject}_L${levelNumber}`;
   const existing = questionBankCache.get(cacheKey);
-  if (existing && existing.status === 'ready' && !force) {
+  if (existing && existing.status === 'ready' && !force && !customSyllabus) {
     const activeQs = existing.questions.filter((q) => !isQuestionReported(q.id));
     if (activeQs.length >= REQUIRED_LEVEL_QUESTIONS) {
       return existing;
     }
   }
 
-  const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject);
+  const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject, customSyllabus);
 
   const plan = computeLevelPlan(syllabus);
   const itemPlan = plan.find((p) => p.levelNumber === levelNumber) || plan[0];
@@ -910,7 +921,7 @@ export async function generateLevelQuestionBank(
         difficulty: itemPlan.difficulty,
         chapterTitle: itemPlan.chapterTitle,
         allowedTopics: itemPlan.topicIds,
-        requiredCount: REQUIRED_LEVEL_QUESTIONS,
+        requiredCount: REQUIRED_LEVEL_QUESTIONS * 2, // 16 questions for a rich non-repeating pool
         batchSize: CANDIDATE_BATCH_SIZE,
         existingStems,
         overrides,
@@ -925,8 +936,8 @@ export async function generateLevelQuestionBank(
     }
   }
 
-  if (kept.length < REQUIRED_LEVEL_QUESTIONS) {
-    const countNeeded = REQUIRED_LEVEL_QUESTIONS - kept.length;
+  if (kept.length < REQUIRED_LEVEL_QUESTIONS * 2) {
+    const countNeeded = (REQUIRED_LEVEL_QUESTIONS * 2) - kept.length;
     const fallbackQuestions = generateSyllabusFallbackQuestions({
       board: canonBoard,
       classNo,
@@ -949,7 +960,7 @@ export async function generateLevelQuestionBank(
     levelNumber,
     isBoss: itemPlan.isBoss,
     objective: itemPlan.objective,
-    questions: kept.slice(0, 12),
+    questions: kept.slice(0, 24),
     status: 'ready',
     validationPassRate: passRate,
     solverAgreementRate: solverAgreementRate,
@@ -967,15 +978,16 @@ export async function generateSkillCheckBank(
   board: string,
   classNo: number,
   subject: string,
+  customSyllabus?: SyllabusRecord | null,
 ): Promise<LevelQuestionBankRecord> {
   const canonBoard = canonicalizeBoardCode(board);
   const cacheKey = `${canonBoard}_${classNo}_${subject}_SKILLCHECK`;
   const existing = questionBankCache.get(cacheKey);
-  if (existing && existing.status === 'ready' && existing.questions.length >= 5) {
+  if (existing && existing.status === 'ready' && existing.questions.length >= 5 && !customSyllabus) {
     return existing;
   }
 
-  const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject);
+  const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject, customSyllabus);
 
   const sampleChapters = syllabus.chapters.slice(0, 5);
   const allowedTopics = Array.from(
@@ -1054,11 +1066,12 @@ export async function generateQuickQuizBank(
   board: string,
   classNo: number,
   subject: string,
+  customSyllabus?: SyllabusRecord | null,
 ): Promise<LevelQuestionBankRecord> {
   const canonBoard = canonicalizeBoardCode(board);
   const cacheKey = `${canonBoard}_${classNo}_${subject}_QUICKQUIZ`;
   const existing = questionBankCache.get(cacheKey);
-  if (existing && existing.status === 'ready') {
+  if (existing && existing.status === 'ready' && !customSyllabus) {
     const activeExisting = existing.questions.filter((q) => !isQuestionReported(q.id));
     if (activeExisting.length >= 10) {
       return existing;
@@ -1083,7 +1096,7 @@ export async function generateQuickQuizBank(
     }
   }
 
-  if (pooledFromLevels.length >= 10) {
+  if (pooledFromLevels.length >= 10 && !customSyllabus) {
     const pooledRecord: LevelQuestionBankRecord = {
       id: cacheKey,
       board: canonBoard,
@@ -1101,7 +1114,7 @@ export async function generateQuickQuizBank(
     return pooledRecord;
   }
 
-  const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject);
+  const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject, customSyllabus);
 
   const sampleChapters = syllabus.chapters.slice(0, 6);
   const allowedTopics = Array.from(

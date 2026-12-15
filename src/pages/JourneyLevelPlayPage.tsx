@@ -20,6 +20,7 @@ import {
   type InProgressLevelState,
 } from '../services/journeyProgressService';
 import { isSoundEnabled, playLevelComplete, setSoundEnabled } from '../services/soundEffects';
+import { fetchSyllabusFromAdminDb } from '../services/syllabusDbService';
 import { useAppStore } from '../store/AppStoreContext';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
@@ -81,7 +82,7 @@ export function JourneyLevelPlayPage() {
     setVoltyJourneyContext,
   } = useAppStore();
 
-  const boardCode = journeySetupDraft.boardCode || profile?.board || 'BISE_LAHORE';
+  const boardCode = journeySetupDraft.boardCode || profile?.board || 'FBISE';
   const grade = journeySetupDraft.grade || profile?.grade || '9';
 
   const prefersReducedMotion =
@@ -211,6 +212,7 @@ export function JourneyLevelPlayPage() {
       }
 
       try {
+        const adminSyllabus = await fetchSyllabusFromAdminDb(boardCode, grade, decodedSubject).catch(() => undefined);
         const res = await apiFetch<{
           ok: boolean;
           sessionId: string;
@@ -227,6 +229,7 @@ export function JourneyLevelPlayPage() {
               class: Number(grade),
               subject: decodedSubject,
               level: levelNumber,
+              ...(adminSyllabus ? { syllabus: adminSyllabus } : {}),
             }),
           },
           uiLanguage,

@@ -212,10 +212,6 @@ export function NotesMakerPage() {
 
   const handleSaveNotes = async () => {
     if (!user?.uid || !notes) return;
-    if (!user.emailVerified) {
-      pushToast('Verify your email first to save notes.', 'error');
-      return;
-    }
     setSaving(true);
     try {
       const saved = await saveNotesToFirestore(user.uid, notes);

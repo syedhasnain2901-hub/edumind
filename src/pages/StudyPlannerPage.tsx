@@ -4,12 +4,15 @@ import { collection, doc, getDocs, limit, query, serverTimestamp, setDoc, update
 import { AppShell } from '../components/layout/AppShell';
 import { ErrorBox } from '../components/shared/ErrorBox';
 import { SyllabusSourceBadge } from '../components/shared/SyllabusSourceBadge';
+import { CORE_SUBJECTS } from '../config/constants';
 import { buildAppError, type AppErrorInfo } from '../config/errors';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { db } from '../lib/firebase';
 import { apiFetch } from '../services/api';
+import { fetchSyllabusFromAdminDb } from '../services/syllabusDbService';
 import { useAppStore } from '../store/AppStoreContext';
+import { canonicalizeSubjectName } from '../../shared/pakistaniSyllabusCatalog';
 
 interface StudySession {
   id: string;
@@ -46,7 +49,7 @@ export function StudyPlannerPage() {
       new Date(Date.now() + daysAhead * 86400000).toISOString().split('T')[0];
     if (profile?.subjects && profile.subjects.length > 0) {
       return profile.subjects.map((sub, idx) => ({
-        name: sub,
+        name: canonicalizeSubjectName(sub) || sub,
         difficulty: 'Medium' as const,
         examDate:
           profile.examDate && profile.examDate >= futureDate(0)
@@ -126,12 +129,13 @@ export function StudyPlannerPage() {
 
   const persistPlanToFirestore = async (nextSessions: StudySession[]) => {
     if (!user?.uid) return;
+    const clampedDailyHours = Math.max(1, Math.min(16, Math.round(plannerDraft.dailyHours || 2)));
     const payload = {
       uid: user.uid,
-      dailyHours: plannerDraft.dailyHours,
-      studyDays: plannerDraft.studyDays,
-      subjects,
-      sessions: nextSessions.map((s) => ({
+      dailyHours: clampedDailyHours,
+      studyDays: plannerDraft.studyDays.slice(0, 7),
+      subjects: subjects.slice(0, 20),
+      sessions: nextSessions.slice(0, 120).map((s) => ({
         ...s,
         title: `${s.subject}: ${s.topic}`,
       })),
@@ -179,18 +183,9 @@ export function StudyPlannerPage() {
     await Promise.all(
       subjects.map(async (sub) => {
         try {
-          const res = await apiFetch<{
-            ok: boolean;
-            syllabus?: { chapters?: Array<{ no: number; title: string; topics?: string[] }> };
-          }>(
-            `/api/research/syllabus?board=${encodeURIComponent(boardCode)}&grade=${encodeURIComponent(
-              grade,
-            )}&subject=${encodeURIComponent(sub.name)}`,
-            {},
-            uiLanguage,
-          );
-          if (res.syllabus?.chapters && res.syllabus.chapters.length > 0) {
-            chaptersBySubject.set(sub.name, res.syllabus.chapters);
+          const syllabus = await fetchSyllabusFromAdminDb(boardCode, grade, sub.name);
+          if (syllabus?.chapters && syllabus.chapters.length > 0) {
+            chaptersBySubject.set(sub.name, syllabus.chapters);
           }
         } catch {
           // fall back gracefully
@@ -310,13 +305,18 @@ export function StudyPlannerPage() {
     pushToast('Custom study task added to timetable', 'success');
   };
 
-  const addSubject = () => {
-    if (!newSubName.trim()) return;
-    const name = newSubName.trim();
+  const addSubject = (overrideName?: string) => {
+    const rawName = (overrideName ?? newSubName).trim();
+    if (!rawName) return;
+    if (subjects.length >= 20) {
+      pushToast('Maximum of 20 subjects reached for one study plan.', 'info');
+      return;
+    }
+    const name = canonicalizeSubjectName(rawName) || rawName;
     if (subjects.some((s) => s.name.toLowerCase() === name.toLowerCase())) return;
     const updated = [...subjects, { name, difficulty: 'Medium' as const, examDate: newSubExamDate }];
     setSubjects(updated);
-    setNewSubName('');
+    if (!overrideName) setNewSubName('');
     pushToast(`Added ${name} to study plan`, 'success');
   };
 
@@ -601,12 +601,33 @@ export function StudyPlannerPage() {
             {/* Add Subject form */}
             <div className="rounded-lg bg-surface/60 p-md border border-surface-variant flex flex-col gap-sm mt-xs">
               <span className="font-label text-label-sm text-on-surface">Add Another Subject</span>
+              {CORE_SUBJECTS.some((cs) => !subjects.some((s) => s.name.toLowerCase() === cs.toLowerCase())) && (
+                <select
+                  aria-label="Quick add Admin DB syllabus subject"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      addSubject(e.target.value);
+                    }
+                  }}
+                  className="rounded-lg border border-surface-variant bg-surface px-md py-xs text-body-sm text-on-surface"
+                >
+                  <option value="">+ Quick pick a board syllabus subject...</option>
+                  {CORE_SUBJECTS.filter(
+                    (cs) => !subjects.some((s) => s.name.toLowerCase() === cs.toLowerCase()),
+                  ).map((cs) => (
+                    <option key={cs} value={cs}>
+                      {cs} ({boardCode} Class {grade})
+                    </option>
+                  ))}
+                </select>
+              )}
               <div className="flex gap-sm">
                 <input
                   type="text"
                   value={newSubName}
                   onChange={(e) => setNewSubName(e.target.value)}
-                  placeholder="Subject name (e.g. Biology)"
+                  placeholder="Or type custom subject name"
                   className="rounded-lg border border-surface-variant bg-surface px-md py-xs text-body-sm text-on-surface flex-1"
                 />
                 <input
@@ -618,7 +639,7 @@ export function StudyPlannerPage() {
               </div>
               <button
                 type="button"
-                onClick={addSubject}
+                onClick={() => addSubject()}
                 className="min-h-[38px] rounded-full bg-secondary text-on-secondary px-lg py-xs font-label text-label-sm self-start"
               >
                 + Add Subject

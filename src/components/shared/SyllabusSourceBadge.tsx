@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../services/api';
+import { fetchSyllabusFromAdminDb } from '../../services/syllabusDbService';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAppStore } from '../../store/AppStoreContext';
 
@@ -53,20 +54,15 @@ export function SyllabusSourceBadge({
     const load = async () => {
       setLoading(true);
       try {
-        const res = await apiFetch<{ ok: boolean; syllabus: SyllabusRecord }>(
-          `/api/research/syllabus?board=${encodeURIComponent(boardCode)}&grade=${encodeURIComponent(
-            grade,
-          )}&subject=${encodeURIComponent(subject)}`,
-          {},
-          uiLanguage,
-        );
-        if (!isCancelled && res.syllabus) {
-          setSyllabus(res.syllabus);
+        const resolved = await fetchSyllabusFromAdminDb(boardCode, grade, subject);
+        if (!isCancelled && resolved) {
+          setSyllabus(resolved);
+          const statusStr: string = resolved.status;
           const isUnlocked =
-            res.syllabus.status === 'verified' ||
-            res.syllabus.status === 'official' ||
-            res.syllabus.status === 'secondary';
-          onStatusChangeRef.current?.(!isUnlocked, res.syllabus);
+            statusStr === 'verified' ||
+            statusStr === 'official' ||
+            statusStr === 'secondary';
+          onStatusChangeRef.current?.(!isUnlocked, resolved);
         }
       } catch {
         if (!isCancelled) {
@@ -84,7 +80,7 @@ export function SyllabusSourceBadge({
     return () => {
       isCancelled = true;
     };
-  }, [boardCode, grade, subject, uiLanguage]);
+  }, [boardCode, grade, subject]);
 
   const handleQueueRequest = async () => {
     setRequesting(true);
@@ -120,7 +116,9 @@ export function SyllabusSourceBadge({
     );
   }
 
-  if (!syllabus || syllabus.status === 'not_found' || syllabus.status === 'not found') {
+  const activeStatus: string = syllabus?.status ?? '';
+
+  if (!syllabus || activeStatus === 'not_found' || activeStatus === 'not found') {
     return (
       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-sm text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
         <div className="flex items-center gap-xs">
@@ -166,11 +164,11 @@ export function SyllabusSourceBadge({
   });
 
   const isVerifiedOfficial =
-    syllabus.status === 'official' ||
-    (syllabus.status === 'verified' && syllabus.domain_type !== 'secondary');
+    activeStatus === 'official' ||
+    (activeStatus === 'verified' && syllabus.domain_type !== 'secondary');
   const isVerifiedSecondary =
-    syllabus.status === 'secondary' ||
-    (syllabus.status === 'verified' && syllabus.domain_type === 'secondary');
+    activeStatus === 'secondary' ||
+    (activeStatus === 'verified' && syllabus.domain_type === 'secondary');
 
   if (compact) {
     return (

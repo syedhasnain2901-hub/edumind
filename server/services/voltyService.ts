@@ -65,9 +65,10 @@ export async function runVoltyStudy(
         ? Math.max(...chunkScores)
         : null;
 
+  const studyFloor = Math.min(SERVER_CONFIG.MIN_RETRIEVAL_SIMILARITY, 0.30);
   if (
     limitedChunks.length === 0 ||
-    (topScore !== null && topScore < SERVER_CONFIG.MIN_RETRIEVAL_SIMILARITY)
+    (topScore !== null && topScore < studyFloor)
   ) {
     return {
       found: false,
@@ -367,20 +368,32 @@ export async function askVoltyJourneyHelper(params: VoltyJourneyHelperRequest): 
 
   if (action === 'explain_urdu' || (action === 'explain' && language === 'ur')) {
     const explanationInput = storedExplanation.trim();
-    const useExplanationPrimary = explanationInput.length >= 5;
-    const urduRes = await explainConceptInUrdu({
-      topic: useExplanationPrimary ? explanationInput : questionStem,
-      level: 'simple',
-      includeExample: true,
-      contextText: useExplanationPrimary ? questionStem : explanationInput || undefined,
-    });
-    return {
-      reply: `${urduRes.heading}\n\n${urduRes.explanation.join('\n\n')}${
-        urduRes.example ? `\n\nمثال: ${urduRes.example}` : ''
-      }`,
-      revealsAnswer: false,
-      mascotMood: 'talk',
-    };
+    const combinedStem = `${questionStem || ''} ${topic ? `(${topic})` : ''}`.trim();
+    const rawPrimary = explanationInput.length >= 5 ? explanationInput : combinedStem;
+    const safeTopic = rawPrimary.length >= 5 ? rawPrimary : `${rawPrimary} study concept`.trim();
+    try {
+      const urduRes = await explainConceptInUrdu({
+        topic: safeTopic,
+        level: 'simple',
+        includeExample: true,
+        contextText: explanationInput.length >= 5 ? combinedStem || undefined : undefined,
+      });
+      return {
+        reply: `${urduRes.heading}\n\n${urduRes.explanation.join('\n\n')}${
+          urduRes.example ? `\n\nمثال: ${urduRes.example}` : ''
+        }`,
+        revealsAnswer: false,
+        mascotMood: 'talk',
+      };
+    } catch {
+      return {
+        reply: `اہم وضاحت (${topic || 'Concept'}): ${
+          explanationInput || 'اس سوال کے بنیادی اصول اور تعریف کو اپنی درسی کتاب کے باب سے دہرائیں۔'
+        }`,
+        revealsAnswer: false,
+        mascotMood: 'talk',
+      };
+    }
   }
 
   if (params.message) {

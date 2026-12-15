@@ -5,9 +5,9 @@
 2. **Ownership Isolation**: Every student-owned collection (`users`, `materials`, `chunks`, `notes`, `quizzes`, `attempts`, `explanations`, `plans`, `chats`, `progress`, `errors`) is readable and writable strictly when `request.auth.uid == resource.data.uid` (and `incoming().uid == request.auth.uid` on create, `incoming().uid == existing().uid` on update).
 3. **Relational Integrity (Master Gate)**: A `chunks` document cannot be created unless its parent `materials/{materialId}` document exists and belongs to `request.auth.uid`.
 4. **Immutable Fields & Timestamps**: `uid` and `createdAt` are immutable once created. `createdAt == request.time` on create; `updatedAt == request.time` on update.
-5. **Read-Only Syllabus Catalog**: `boards` and `syllabus` are readable by verified signed-in users and never writable from client SDKs (`allow write: if false`).
+5. **Admin-Curated Syllabus Catalog**: `boards` and `syllabus` are readable by signed-in users and writable strictly by verified administrators (`isAdmin()`) with schema validation (`isValidBoard`, `isValidSyllabus`) and server timestamps. Students cannot modify catalog records.
 6. **Server-Writable-Only Collections**: `questionBank`, `stats`, `achievements`, and `leaderboard` are never writable from client SDKs (`allow write: if false`). `stats` and `achievements` are readable only by their `uid` owner; `leaderboard` stores only anonymized alias + grade + XP + streak (zero PII).
-7. **Admin Gate**: `isAdmin()` requires BOTH `request.auth.token.email == 'syedhasnainmehdi2901@gmail.com'` AND `request.auth.token.email_verified == true`.
+7. **Admin Gate**: `isAdmin()` requires BOTH `request.auth.token.email` matching the verified admin allowlist AND `request.auth.token.email_verified == true`.
 8. **Privilege Escalation Prevention**: `users` documents enforce `role == 'student'`, strict allowed keys (`hasAll` + `hasOnly`), and zero client-settable admin/subscription flags.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads

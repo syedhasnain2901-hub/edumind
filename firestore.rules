@@ -293,14 +293,88 @@ service cloud.firestore {
     }
 
     function isValidErrorLog(data) {
-      return data.keys().hasAll(['uid', 'errorId', 'code', 'message', 'route', 'createdAt'])
-      && data.keys().hasOnly(['uid', 'errorId', 'code', 'message', 'route', 'createdAt'])
+      return data.keys().hasAll(['uid', 'errorId', 'code', 'route', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'errorId', 'code', 'route', 'createdAt'])
       && data.uid == request.auth.uid
       && data.errorId is string && data.errorId.size() >= 1 && data.errorId.size() <= 64
       && data.code is string && data.code.size() >= 1 && data.code.size() <= 64
-      && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
       && data.route is string && data.route.size() <= 120
       && data.createdAt is timestamp;
+    }
+
+    function isValidBoard(data, boardId) {
+      return data.keys().hasAll(['code', 'name', 'officialName', 'province', 'active', 'updatedAt'])
+      && data.keys().hasOnly([
+        'code',
+        'name',
+        'officialName',
+        'province',
+        'officialWebsiteDomain',
+        'sourceUrls',
+        'domain_type',
+        'active',
+        'retrievedDate',
+        'updatedAt'
+      ])
+      && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
+      && data.code == boardId
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.officialName is string && data.officialName.size() >= 1 && data.officialName.size() <= 180
+      && data.province is string && data.province.size() >= 1 && data.province.size() <= 64
+      && data.active is bool
+      && (!('officialWebsiteDomain' in data) || (data.officialWebsiteDomain is string && data.officialWebsiteDomain.size() <= 120))
+      && (!('sourceUrls' in data) || (data.sourceUrls is list && data.sourceUrls.size() <= 20 && (data.sourceUrls.size() == 0 || data.sourceUrls[0] is string)))
+      && (!('domain_type' in data) || (data.domain_type is string && data.domain_type in ['official', 'secondary']))
+      && (!('retrievedDate' in data) || (data.retrievedDate is string && data.retrievedDate.size() <= 64))
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSyllabus(data, syllabusId) {
+      return data.keys().hasAll([
+        'id',
+        'board',
+        'boardCode',
+        'class',
+        'grade',
+        'subject',
+        'chapters',
+        'sources',
+        'domain_type',
+        'status',
+        'retrievedAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'board',
+        'boardCode',
+        'class',
+        'grade',
+        'group',
+        'subject',
+        'chapters',
+        'sources',
+        'domain_type',
+        'status',
+        'conflict',
+        'retrievedAt',
+        'updatedAt'
+      ])
+      && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == syllabusId
+      && data.board is string && data.board.size() >= 1 && data.board.size() <= 32
+      && data.boardCode is string && data.boardCode.size() >= 1 && data.boardCode.size() <= 32
+      && data.class is int && data.class >= 6 && data.class <= 12
+      && data.grade is string && data.grade in ['6', '7', '8', '9', '10', '11', '12']
+      && (!('group' in data) || (data.group is string && data.group.size() <= 64))
+      && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 64
+      && data.chapters is list
+      && ((data.status == 'not_found' && data.chapters.size() == 0) || (data.chapters.size() >= 1 && data.chapters.size() <= 40 && data.chapters[0] is map))
+      && data.sources is list && data.sources.size() <= 15 && (data.sources.size() == 0 || data.sources[0] is map)
+      && data.domain_type in ['official', 'secondary']
+      && data.status in ['verified', 'unverified', 'not_found']
+      && (!('conflict' in data) || data.conflict is bool)
+      && data.retrievedAt is string && data.retrievedAt.size() <= 64
+      && data.updatedAt is timestamp;
     }
 
     match /users/{userId} {
@@ -363,7 +437,7 @@ service cloud.firestore {
     }
 
     match /notes/{noteId} {
-      allow get: if isSignedIn() && isValidId(noteId) && resource.data.uid == request.auth.uid;
+      allow get: if isSignedIn() && isValidId(noteId) && (resource == null || resource.data.uid == request.auth.uid);
       allow list: if isSignedIn() && existing().uid == request.auth.uid;
       allow create: if isSignedIn() && isValidId(noteId) && isValidNote(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
       allow update: if isSignedIn() && isValidId(noteId) && isOwnerUid(existing().uid)
@@ -372,6 +446,8 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
+          'materialId',
+          'materialTitle',
           'title',
           'urduTitle',
           'depth',
@@ -461,22 +537,26 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(errorDocId) && (isOwnerUid(existing().uid) || isAdmin());
     }
 
-    // Read-only syllabus & question bank catalog
+    // Admin-populated board & syllabus database (readable by all signed-in users, writable strictly by verified admins)
     match /boards/{boardId} {
       allow get: if isSignedIn() && isValidId(boardId);
       allow list: if isSignedIn();
-      allow write: if false;
+      allow create: if isAdmin() && isValidId(boardId) && isValidBoard(incoming(), boardId) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(boardId) && isValidBoard(incoming(), boardId) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(boardId);
     }
 
     match /syllabus/{syllabusId} {
       allow get: if isSignedIn() && isValidId(syllabusId);
-      allow list: if isSignedIn() && existing().boardCode is string;
-      allow write: if false;
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(syllabusId) && isValidSyllabus(incoming(), syllabusId) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(syllabusId) && isValidSyllabus(incoming(), syllabusId) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(syllabusId);
     }
 
     match /questionBank/{questionId} {
       allow get: if isSignedIn() && isValidId(questionId);
-      allow list: if isSignedIn() && existing().subject is string;
+      allow list: if isSignedIn();
       allow write: if false;
     }
 
@@ -495,7 +575,7 @@ service cloud.firestore {
 
     match /leaderboard/{entryId} {
       allow get: if isSignedIn() && isValidId(entryId);
-      allow list: if isSignedIn() && existing().xp is int;
+      allow list: if isSignedIn();
       allow write: if false;
     }
   }
