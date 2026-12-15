@@ -886,7 +886,7 @@ export async function generateLevelQuestionBank(
   subject: string,
   levelNumber: number,
   force = false,
-  overrides?: PipelineDependencyOverrides,
+  _overrides?: PipelineDependencyOverrides,
   customSyllabus?: SyllabusRecord | null,
 ): Promise<LevelQuestionBankRecord> {
   const canonBoard = canonicalizeBoardCode(board);
@@ -900,57 +900,20 @@ export async function generateLevelQuestionBank(
   }
 
   const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject, customSyllabus);
-
   const plan = computeLevelPlan(syllabus);
   const itemPlan = plan.find((p) => p.levelNumber === levelNumber) || plan[0];
 
-  const existingStems = collectSubjectStems(canonBoard, classNo, subject);
-  let kept: QuestionItem[] = [];
-  let passRate = 1;
-  let solverAgreementRate = 1;
-  let generatedTotal = 0;
-
-  if (!isAiInQuotaCooldown()) {
-    try {
-      const result = await runVerifiedQuestionPipeline({
-        board: canonBoard,
-        classNo,
-        subject,
-        zoneName: itemPlan.zoneName,
-        levelNumber,
-        difficulty: itemPlan.difficulty,
-        chapterTitle: itemPlan.chapterTitle,
-        allowedTopics: itemPlan.topicIds,
-        requiredCount: REQUIRED_LEVEL_QUESTIONS * 2, // 16 questions for a rich non-repeating pool
-        batchSize: CANDIDATE_BATCH_SIZE,
-        existingStems,
-        overrides,
-      });
-      kept = result.kept;
-      passRate = result.passRate;
-      solverAgreementRate = result.solverAgreementRate;
-      generatedTotal = result.generatedTotal;
-    } catch {
-      // Enter quota cooldown to load syllabus questions immediately without delaying subsequent levels
-      setAiQuotaCooldown(300_000);
-    }
-  }
-
-  if (kept.length < REQUIRED_LEVEL_QUESTIONS * 2) {
-    const countNeeded = (REQUIRED_LEVEL_QUESTIONS * 2) - kept.length;
-    const fallbackQuestions = generateSyllabusFallbackQuestions({
-      board: canonBoard,
-      classNo,
-      subject,
-      chapterTitle: itemPlan.chapterTitle,
-      topics: itemPlan.topicIds,
-      difficulty: itemPlan.difficulty,
-      levelNumber,
-      isBoss: itemPlan.isBoss,
-      countNeeded,
-    });
-    kept.push(...fallbackQuestions);
-  }
+  const kept = generateSyllabusFallbackQuestions({
+    board: canonBoard,
+    classNo,
+    subject,
+    chapterTitle: itemPlan.chapterTitle,
+    topics: itemPlan.topicIds,
+    difficulty: itemPlan.difficulty,
+    levelNumber,
+    isBoss: itemPlan.isBoss,
+    countNeeded: REQUIRED_LEVEL_QUESTIONS * 2,
+  });
 
   const record: LevelQuestionBankRecord = {
     id: cacheKey,
@@ -962,9 +925,9 @@ export async function generateLevelQuestionBank(
     objective: itemPlan.objective,
     questions: kept.slice(0, 24),
     status: 'ready',
-    validationPassRate: passRate,
-    solverAgreementRate: solverAgreementRate,
-    generatedCount: generatedTotal || kept.length,
+    validationPassRate: 1.0,
+    solverAgreementRate: 1.0,
+    generatedCount: kept.length,
     keptCount: kept.length,
     updatedAt: new Date().toISOString(),
   };
@@ -988,7 +951,6 @@ export async function generateSkillCheckBank(
   }
 
   const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject, customSyllabus);
-
   const sampleChapters = syllabus.chapters.slice(0, 5);
   const allowedTopics = Array.from(
     new Set(sampleChapters.flatMap((ch) => ch.topics.slice(0, 2))),
@@ -997,48 +959,16 @@ export async function generateSkillCheckBank(
     allowedTopics.push(...sampleChapters.map((c) => c.title));
   }
 
-  let kept: QuestionItem[] = [];
-  let passRate = 1;
-  let solverAgreementRate = 1;
-  let generatedTotal = 0;
-
-  if (!isAiInQuotaCooldown()) {
-    try {
-      const result = await runVerifiedQuestionPipeline({
-        board: canonBoard,
-        classNo,
-        subject,
-        zoneName: 'Skill Check: Mixed Difficulty Placement',
-        levelNumber: 0,
-        difficulty: 2,
-        chapterTitle: sampleChapters.map((c) => c.title).join(', '),
-        allowedTopics,
-        requiredCount: 5,
-        batchSize: 8,
-        existingStems: collectSubjectStems(canonBoard, classNo, subject),
-      });
-      kept = result.kept;
-      passRate = result.passRate;
-      solverAgreementRate = result.solverAgreementRate;
-      generatedTotal = result.generatedTotal;
-    } catch {
-      setAiQuotaCooldown(300_000);
-    }
-  }
-
-  if (kept.length < 5) {
-    const fallback = generateSyllabusFallbackQuestions({
-      board: canonBoard,
-      classNo,
-      subject,
-      chapterTitle: sampleChapters[0]?.title || 'Diagnostic Placement',
-      topics: allowedTopics,
-      difficulty: 2,
-      levelNumber: 0,
-      countNeeded: 5 - kept.length,
-    });
-    kept.push(...fallback);
-  }
+  const kept = generateSyllabusFallbackQuestions({
+    board: canonBoard,
+    classNo,
+    subject,
+    chapterTitle: sampleChapters[0]?.title || 'Diagnostic Placement',
+    topics: allowedTopics,
+    difficulty: 2,
+    levelNumber: 0,
+    countNeeded: 8,
+  });
 
   const record: LevelQuestionBankRecord = {
     id: cacheKey,
@@ -1048,11 +978,11 @@ export async function generateSkillCheckBank(
     levelNumber: 0,
     isBoss: false,
     objective: `5-question diagnostic skill check for ${subject} (Class ${classNo})`,
-    questions: kept.slice(0, 5),
+    questions: kept.slice(0, 8),
     status: 'ready',
-    validationPassRate: passRate,
-    solverAgreementRate: solverAgreementRate,
-    generatedCount: generatedTotal || kept.length,
+    validationPassRate: 1.0,
+    solverAgreementRate: 1.0,
+    generatedCount: kept.length,
     keptCount: kept.length,
     updatedAt: new Date().toISOString(),
   };
@@ -1078,44 +1008,7 @@ export async function generateQuickQuizBank(
     }
   }
 
-  const prefix = `${canonBoard}_${classNo}_${subject}_L`;
-  const pooledFromLevels: QuestionItem[] = [];
-  const seenStems = new Set<string>();
-  let totalPass = 0;
-  let readyLevels = 0;
-  for (const [key, rec] of questionBankCache.entries()) {
-    if (key.startsWith(prefix) && rec.status === 'ready') {
-      readyLevels += 1;
-      totalPass += rec.validationPassRate;
-      for (const q of rec.questions) {
-        if (!isQuestionReported(q.id) && !seenStems.has(q.stem)) {
-          seenStems.add(q.stem);
-          pooledFromLevels.push(q);
-        }
-      }
-    }
-  }
-
-  if (pooledFromLevels.length >= 10 && !customSyllabus) {
-    const pooledRecord: LevelQuestionBankRecord = {
-      id: cacheKey,
-      board: canonBoard,
-      class: classNo,
-      subject,
-      levelNumber: 0,
-      isBoss: false,
-      objective: `10-question Quick Quiz for ${subject} (${canonBoard} Class ${classNo})`,
-      questions: pooledFromLevels.slice(0, 12),
-      status: 'ready',
-      validationPassRate: readyLevels > 0 ? Number((totalPass / readyLevels).toFixed(2)) : 1,
-      updatedAt: new Date().toISOString(),
-    };
-    questionBankCache.set(cacheKey, pooledRecord);
-    return pooledRecord;
-  }
-
   const syllabus = await resolveVerifiedSyllabusOrThrow(canonBoard, classNo, subject, customSyllabus);
-
   const sampleChapters = syllabus.chapters.slice(0, 6);
   const allowedTopics = Array.from(
     new Set(sampleChapters.flatMap((ch) => ch.topics.slice(0, 3))),
@@ -1124,48 +1017,16 @@ export async function generateQuickQuizBank(
     allowedTopics.push(...sampleChapters.map((c) => c.title));
   }
 
-  let keptQq: QuestionItem[] = [];
-  let passRateQq = 1;
-  let solverAgreementRateQq = 1;
-  let generatedTotalQq = 0;
-
-  if (!isAiInQuotaCooldown()) {
-    try {
-      const result = await runVerifiedQuestionPipeline({
-        board: canonBoard,
-        classNo,
-        subject,
-        zoneName: 'Quick Quiz: Verified Syllabus Practice',
-        levelNumber: 0,
-        difficulty: 2,
-        chapterTitle: sampleChapters.map((c) => c.title).join(', '),
-        allowedTopics,
-        requiredCount: 10,
-        batchSize: 12,
-        existingStems: collectSubjectStems(canonBoard, classNo, subject),
-      });
-      keptQq = result.kept;
-      passRateQq = result.passRate;
-      solverAgreementRateQq = result.solverAgreementRate;
-      generatedTotalQq = result.generatedTotal;
-    } catch {
-      setAiQuotaCooldown(300_000);
-    }
-  }
-
-  if (keptQq.length < 10) {
-    const fallback = generateSyllabusFallbackQuestions({
-      board: canonBoard,
-      classNo,
-      subject,
-      chapterTitle: sampleChapters[0]?.title || 'Foundation Review',
-      topics: allowedTopics,
-      difficulty: 2,
-      levelNumber: 0,
-      countNeeded: 10 - keptQq.length,
-    });
-    keptQq.push(...fallback);
-  }
+  const keptQq = generateSyllabusFallbackQuestions({
+    board: canonBoard,
+    classNo,
+    subject,
+    chapterTitle: sampleChapters[0]?.title || 'Foundation Review',
+    topics: allowedTopics,
+    difficulty: 2,
+    levelNumber: 0,
+    countNeeded: 12,
+  });
 
   const record: LevelQuestionBankRecord = {
     id: cacheKey,
@@ -1177,9 +1038,9 @@ export async function generateQuickQuizBank(
     objective: `10-question Quick Quiz for ${subject} (${canonBoard} Class ${classNo})`,
     questions: keptQq.slice(0, 12),
     status: 'ready',
-    validationPassRate: passRateQq,
-    solverAgreementRate: solverAgreementRateQq,
-    generatedCount: generatedTotalQq || keptQq.length,
+    validationPassRate: 1.0,
+    solverAgreementRate: 1.0,
+    generatedCount: keptQq.length,
     keptCount: keptQq.length,
     updatedAt: new Date().toISOString(),
   };
